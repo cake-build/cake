@@ -3,6 +3,8 @@
 #load "./../../../utilities/io.cake"
 #load "./../../../utilities/nuget.cake"
 
+using System.Net.Http;
+
 Task("Cake.Common.Build.GitLabCIProvider.Provider")
     .Does(() => {
         Assert.Equal(BuildProvider.GitLabCI, BuildSystem.Provider);
@@ -102,6 +104,69 @@ Task("Cake.Common.Build.GitLabCIProvider.Commands.NuGetLogin")
         }
 });
 
+Task("Cake.Common.Build.GitLabCIProvider.Commands.AzureLogin")
+    .WithCriteria<GitLabCIData>((context, data) => data.HasAzureLoginCredentials)
+    .Does<GitLabCIData>(async data => {
+        Information("Using ID token variable: {0}", data.AzureIdTokenVariable);
+
+        // When (workload identity: GitLab id_tokens OIDC JWT → Azure AD access token)
+        var accessToken = await GitLabCI.Commands.AzureLogin(
+            new GitLabAzureLoginSettings(data.AzureTenantId, data.AzureClientId, IdTokenVariable: data.AzureIdTokenVariable));
+
+        // Then
+        Assert.True(!string.IsNullOrWhiteSpace(accessToken));
+
+        using var httpClient = new HttpClient();
+        httpClient.DefaultRequestHeaders.Accept.Add(
+            new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
+        httpClient.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
+
+        const string managementSubscriptionsUrl =
+            "https://management.azure.com/subscriptions?api-version=2020-01-01";
+        using var response = await httpClient.GetAsync(managementSubscriptionsUrl);
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.True(
+            response.IsSuccessStatusCode,
+            $"ARM subscriptions request failed ({(int)response.StatusCode} {response.StatusCode}): {body}");
+});
+
+Task("Cake.Common.Build.GitLabCIProvider.Commands.AzurePrepareWorkloadIdentity")
+    .WithCriteria<GitLabCIData>((context, data) => data.HasAzureLoginCredentials)
+    .Does<GitLabCIData>(async data => {
+        // Given
+        var inventoryPath = Paths.Temp.Combine("./Cake.Common.Build.GitLabCIProvider.Commands.AzurePrepareWorkloadIdentity");
+        EnsureDirectoryExists(inventoryPath);
+
+        // When
+        var workload = await GitLabCI.Commands.AzurePrepareWorkloadIdentity(
+            new GitLabAzureLoginSettings(data.AzureTenantId, data.AzureClientId, IdTokenVariable: data.AzureIdTokenVariable));
+
+        Assert.Equal(data.AzureTenantId, workload.TenantId);
+        Assert.Equal(data.AzureClientId, workload.ClientId);
+
+        InstallTool("dotnet:?package=ARI&version=2026.9.9.1110");
+        Command(
+            new CommandSettings {
+                ToolName = "ari",
+                ToolExecutableNames = ["ari", "ari.exe"],
+                WorkingDirectory = inventoryPath,
+                EnvironmentVariables = {
+                    { "AZURE_TENANT_ID", workload.TenantId },
+                    { "AZURE_CLIENT_ID", workload.ClientId },
+                    { "AZURE_FEDERATED_TOKEN_FILE", workload.FederatedTokenFile.FullPath }
+                }
+            },
+            new ProcessArgumentBuilder()
+                .Append("inventory")
+                .AppendQuotedSecret(workload.TenantId)
+                .AppendQuoted(inventoryPath.FullPath)
+                .Append("--skip-tenant-overview")
+                .Append("--include-site-application-settings")
+        );
+});
+
 var gitLabCIProviderTask = Task("Cake.Common.Build.GitLabCIProvider")
                                 .IsDependentOn("Cake.Common.Build.GitLabCIProvider.Environment");
 
@@ -116,13 +181,18 @@ if (GitLabCI.IsRunningOnGitLabCI)
             10 => "CAKE_INTEGRATIONTEST_NUGET_ID_TOKEN_NET10",
             11 => "CAKE_INTEGRATIONTEST_NUGET_ID_TOKEN_NET11",
             _ => string.Empty
-        }
+        },
+        AzureTenantId = EnvironmentVariable("CAKE_INTEGRATIONTEST_AZURE_TENANT_ID") ?? string.Empty,
+        AzureClientId = EnvironmentVariable("CAKE_INTEGRATIONTEST_AZURE_CLIENT_ID") ?? string.Empty,
+        AzureIdTokenVariable = "CAKE_INTEGRATIONTEST_AZURE_ID_TOKEN"
     });
 
     gitLabCIProviderTask
         .IsDependentOn("Cake.Common.Build.GitLabCIProvider.Provider")
         .IsDependentOn("Cake.Common.Build.GitLabCIProvider.Commands.SetEnvironmentVariable")
-        .IsDependentOn("Cake.Common.Build.GitLabCIProvider.Commands.NuGetLogin");
+        .IsDependentOn("Cake.Common.Build.GitLabCIProvider.Commands.NuGetLogin")
+        .IsDependentOn("Cake.Common.Build.GitLabCIProvider.Commands.AzureLogin")
+        .IsDependentOn("Cake.Common.Build.GitLabCIProvider.Commands.AzurePrepareWorkloadIdentity");
 }
 
 public class GitLabCIData
@@ -131,4 +201,11 @@ public class GitLabCIData
     public string NuGetPackageId { get; set; }
     public string NuGetPackageVersion { get; set; }
     public string NuGetIdTokenVariable { get; set; }
+    public string AzureTenantId { get; set; }
+    public string AzureClientId { get; set; }
+    public string AzureIdTokenVariable { get; set; }
+    public bool HasAzureLoginCredentials =>
+        !string.IsNullOrWhiteSpace(AzureTenantId) &&
+        !string.IsNullOrWhiteSpace(AzureClientId) &&
+        !string.IsNullOrWhiteSpace(AzureIdTokenVariable);
 }

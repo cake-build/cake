@@ -5,18 +5,24 @@ variables:
   # CAKE_INTEGRATIONTEST_NUGET_USERNAME: "<nuget-username>"
   # CAKE_INTEGRATIONTEST_NUGET_PACKAGE_ID: "<package-id>"
   # CAKE_INTEGRATIONTEST_NUGET_PACKAGE_VERSION: "<package-version>"
+  # CAKE_INTEGRATIONTEST_AZURE_TENANT_ID: "<entra-tenant-id>"
+  # CAKE_INTEGRATIONTEST_AZURE_CLIENT_ID: "<entra-app-client-id>"
 
 stages:
 - build
 
 build_job:
   stage: build
+  timeout: 10 minutes
   # Each ID token can be exchanged with nuget.org only once, so each Cake TFM run needs its own entry.
-  # id_tokens:
+  # GitLab sets ID token exp to the job timeout (10 minutes here) instead of the 5-minute default.
+  id_tokens:
   #   CAKE_INTEGRATIONTEST_NUGET_ID_TOKEN_NET10:
   #     aud: "https://www.nuget.org"
   #   CAKE_INTEGRATIONTEST_NUGET_ID_TOKEN_NET11:
   #     aud: "https://www.nuget.org"
+    CAKE_INTEGRATIONTEST_AZURE_ID_TOKEN:
+      aud: "api://AzureADTokenExchange"
   before_script:
   - apk add --no-cache bash curl git
   script:
