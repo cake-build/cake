@@ -12,26 +12,3 @@ namespace Cake.Common.Build.GitHubActions.Commands.NuGet;
 /// <param name="Value">The OIDC JWT value.</param>
 internal sealed record GitHubOidcTokenResponse(
     [property: JsonPropertyName("value")] string Value);
-
-/// <summary>
-/// JSON body sent to the NuGet token exchange endpoint.
-/// </summary>
-/// <param name="Username">The NuGet user name.</param>
-/// <param name="TokenType">The token type (always <c>ApiKey</c> for this flow).</param>
-internal sealed record NuGetTokenExchangeRequest(
-    [property: JsonPropertyName("username")] string Username,
-    [property: JsonPropertyName("tokenType")] string TokenType);
-
-/// <summary>
-/// JSON payload returned on successful NuGet token exchange.
-/// </summary>
-/// <param name="ApiKey">The NuGet API key.</param>
-internal sealed record NuGetTokenExchangeResponse(
-    [property: JsonPropertyName("apiKey")] string ApiKey);
-
-/// <summary>
-/// JSON payload returned when NuGet token exchange fails.
-/// </summary>
-/// <param name="Error">The error message from the service.</param>
-internal sealed record NuGetTokenErrorResponse(
-    [property: JsonPropertyName("error")] string Error);
