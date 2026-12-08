@@ -296,6 +296,7 @@ public static class BuildSystemAliases
     [CakePropertyAlias(Cache = true)]
     [CakeNamespaceImport("Cake.Common.Build.GitLabCI")]
     [CakeNamespaceImport("Cake.Common.Build.GitLabCI.Data")]
+    [CakeNamespaceImport("Cake.Common.Build.GitLabCI.Commands.NuGet")]
     public static IGitLabCIProvider GitLabCI(this ICakeContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
