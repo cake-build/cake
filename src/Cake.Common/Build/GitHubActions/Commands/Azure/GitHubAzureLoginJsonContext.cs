@@ -10,8 +10,6 @@ namespace Cake.Common.Build.GitHubActions.Commands.Azure;
 /// Source-generated JSON serialization context for GitHub Azure login HTTP payloads.
 /// </summary>
 [JsonSerializable(typeof(GitHubOidcTokenResponse))]
-[JsonSerializable(typeof(AzureOAuthTokenResponse))]
-[JsonSerializable(typeof(AzureOAuthErrorResponse))]
 internal partial class GitHubAzureLoginJsonContext : JsonSerializerContext
 {
 }
