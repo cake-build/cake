@@ -28,6 +28,47 @@ internal static class GitVersionLegacyCompat
         }
 
         var majorMinorPatch = version.MajorMinorPatch ?? string.Empty;
+        var isGitVersion7PreRelease = !string.IsNullOrEmpty(version.PreReleaseLabelName)
+            || !string.IsNullOrEmpty(version.PreReleaseLabelNameWithDash);
+
+        version.VersionSourceDistance ??= version.CommitsSinceVersionSource;
+        if (!version.CommitsSinceVersionSource.HasValue)
+        {
+            version.CommitsSinceVersionSource = version.VersionSourceDistance ?? version.CommitCountSourceDistance;
+        }
+
+        if (isGitVersion7PreRelease)
+        {
+            if (string.IsNullOrEmpty(version.PreReleaseLabelNameWithDash)
+                && !string.IsNullOrEmpty(version.PreReleaseLabelName))
+            {
+                version.PreReleaseLabelNameWithDash = "-" + version.PreReleaseLabelName;
+            }
+
+            if (string.IsNullOrEmpty(version.PreReleaseTag))
+            {
+                version.PreReleaseTag = version.PreReleaseLabel;
+            }
+
+            if (string.IsNullOrEmpty(version.PreReleaseTagWithDash))
+            {
+                version.PreReleaseTagWithDash = version.PreReleaseLabelWithDash;
+            }
+
+            if (!string.IsNullOrEmpty(version.PreReleaseLabelName))
+            {
+                version.PreReleaseLabel = version.PreReleaseLabelName;
+            }
+
+            if (!string.IsNullOrEmpty(version.PreReleaseLabelNameWithDash))
+            {
+                version.PreReleaseLabelWithDash = version.PreReleaseLabelNameWithDash;
+            }
+        }
+
+        var preReleaseLabelWithDash = isGitVersion7PreRelease
+            ? version.PreReleaseLabelNameWithDash
+            : version.PreReleaseLabelWithDash;
 
         if (string.IsNullOrEmpty(version.CommitsSinceVersionSourcePadded) && version.CommitsSinceVersionSource.HasValue)
         {
@@ -43,12 +84,12 @@ internal static class GitVersionLegacyCompat
 
         if (string.IsNullOrEmpty(version.LegacySemVer))
         {
-            version.LegacySemVer = GetLegacySemVer(majorMinorPatch, version.PreReleaseLabelWithDash, version.PreReleaseNumber);
+            version.LegacySemVer = GetLegacySemVer(majorMinorPatch, preReleaseLabelWithDash, version.PreReleaseNumber);
         }
 
         if (string.IsNullOrEmpty(version.LegacySemVerPadded))
         {
-            version.LegacySemVerPadded = GetLegacySemVerPadded(majorMinorPatch, version.PreReleaseLabelWithDash, version.PreReleaseNumber);
+            version.LegacySemVerPadded = GetLegacySemVerPadded(majorMinorPatch, preReleaseLabelWithDash, version.PreReleaseNumber);
         }
 
         if (string.IsNullOrEmpty(version.NuGetVersionV2) || string.IsNullOrEmpty(version.NuGetVersion))
@@ -67,7 +108,7 @@ internal static class GitVersionLegacyCompat
 
         if (string.IsNullOrEmpty(version.NuGetPreReleaseTagV2) || string.IsNullOrEmpty(version.NuGetPreReleaseTag))
         {
-            var nuGetPreRelease = (version.PreReleaseLabelWithDash ?? string.Empty).ToLowerInvariant();
+            var nuGetPreRelease = (preReleaseLabelWithDash ?? string.Empty).ToLowerInvariant();
             if (string.IsNullOrEmpty(version.NuGetPreReleaseTagV2))
             {
                 version.NuGetPreReleaseTagV2 = nuGetPreRelease;

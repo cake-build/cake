@@ -54,6 +54,24 @@ public static class ToolSettingsExtensions
         => toolSettings.WithToolSettings(toolSettings => toolSettings.ToolPath = toolPath);
 
     /// <summary>
+    /// Sets the minimum supported tool version used when generating arguments.
+    /// </summary>
+    /// <typeparam name="T">The ToolSettings type.</typeparam>
+    /// <param name="toolSettings">The tools settings.</param>
+    /// <param name="minToolVersion">The minimum supported tool version.</param>
+    /// <returns>The tools settings.</returns>
+    /// <example>
+    /// <code>
+    /// GitVersion(new GitVersionSettings {
+    ///     OutputType = GitVersionOutput.Json
+    /// }.WithMinToolVersion(7));
+    /// </code>
+    /// </example>
+    public static T WithMinToolVersion<T>(this T toolSettings, ToolVersion minToolVersion)
+           where T : ToolSettings
+        => toolSettings.WithToolSettings(toolSettings => toolSettings.MinToolVersion = minToolVersion);
+
+    /// <summary>
     /// Sets the tool timeout.
     /// </summary>
     /// <typeparam name="T">The ToolSettings type.</typeparam>

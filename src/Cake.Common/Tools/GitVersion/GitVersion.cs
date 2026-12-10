@@ -35,14 +35,32 @@ public sealed class GitVersion
     public string PreReleaseTagWithDash { get; set; }
 
     /// <summary>
-    /// Gets or sets the pre-release label.
+    /// Gets or sets the pre-release label (the label name, e.g. "alpha").
+    /// GitVersion 7 JSON stores the full pre-release tag in this field (e.g. "alpha.41");
+    /// Cake maps that value to <see cref="PreReleaseTag"/> and sets this property from
+    /// <see cref="PreReleaseLabelName"/> so existing scripts keep the GitVersion 5/6 meaning.
     /// </summary>
     public string PreReleaseLabel { get; set; }
 
     /// <summary>
-    /// Gets or sets the pre-release label with dash.
+    /// Gets or sets the pre-release label with dash (e.g. "-alpha").
+    /// GitVersion 7 JSON stores the dashed full tag in this field (e.g. "-alpha.41");
+    /// Cake maps that value to <see cref="PreReleaseTagWithDash"/> and sets this property from
+    /// <see cref="PreReleaseLabelNameWithDash"/> so existing scripts keep the GitVersion 5/6 meaning.
     /// </summary>
     public string PreReleaseLabelWithDash { get; set; }
+
+    /// <summary>
+    /// Gets or sets the pre-release label name.
+    /// GitVersion 7+ uses this for the label name previously stored in <see cref="PreReleaseLabel"/>.
+    /// </summary>
+    public string PreReleaseLabelName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the pre-release label name with dash.
+    /// GitVersion 7+ uses this for the dashed label name previously stored in <see cref="PreReleaseLabelWithDash"/>.
+    /// </summary>
+    public string PreReleaseLabelNameWithDash { get; set; }
 
     /// <summary>
     /// Gets or sets the pre-release number.
@@ -153,6 +171,51 @@ public sealed class GitVersion
     /// Gets or sets the version source sha.
     /// </summary>
     public string VersionSourceSha { get; set; }
+
+    /// <summary>
+    /// Gets or sets the version source distance.
+    /// </summary>
+    public int? VersionSourceDistance { get; set; }
+
+    /// <summary>
+    /// Gets or sets the version source increment.
+    /// </summary>
+    public string VersionSourceIncrement { get; set; }
+
+    /// <summary>
+    /// Gets or sets the version source semantic version.
+    /// </summary>
+    public string VersionSourceSemVer { get; set; }
+
+    /// <summary>
+    /// Gets or sets the custom version.
+    /// </summary>
+    public string CustomVersion { get; set; }
+
+    /// <summary>
+    /// Gets or sets the semantic version source.
+    /// </summary>
+    public string SemVerSourceSemVer { get; set; }
+
+    /// <summary>
+    /// Gets or sets the semantic version source SHA.
+    /// </summary>
+    public string SemVerSourceSha { get; set; }
+
+    /// <summary>
+    /// Gets or sets the semantic version source increment.
+    /// </summary>
+    public string SemVerSourceIncrement { get; set; }
+
+    /// <summary>
+    /// Gets or sets the commit count source SHA.
+    /// </summary>
+    public string CommitCountSourceSha { get; set; }
+
+    /// <summary>
+    /// Gets or sets the commit count source distance.
+    /// </summary>
+    public int? CommitCountSourceDistance { get; set; }
 
     /// <summary>
     /// Gets or sets the commits since version source.

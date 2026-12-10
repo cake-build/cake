@@ -27,6 +27,35 @@ public sealed class ToolSettingsExtensionsTests
     }
 
     [Fact]
+    public void Should_Default_MinToolVersion_To_Zero()
+    {
+        var fixture = new DummyToolFixture();
+
+        Assert.Equal(ToolVersion.Zero, fixture.Settings.MinToolVersion);
+    }
+
+    [Fact]
+    public void Should_Set_MinToolVersion()
+    {
+        var fixture = new DummyToolFixture();
+
+        fixture.Settings.WithMinToolVersion(7);
+
+        Assert.Equal(new ToolVersion(7), fixture.Settings.MinToolVersion);
+    }
+
+    [Fact]
+    public void Should_Coerce_Null_MinToolVersion_To_Zero()
+    {
+        var fixture = new DummyToolFixture();
+        fixture.Settings.MinToolVersion = 7;
+
+        fixture.Settings.MinToolVersion = null;
+
+        Assert.Equal(ToolVersion.Zero, fixture.Settings.MinToolVersion);
+    }
+
+    [Fact]
     public void Should_Set_ToolPath()
     {
         // Given
