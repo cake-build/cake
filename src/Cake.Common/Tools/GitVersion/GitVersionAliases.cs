@@ -5,6 +5,7 @@
 using System;
 using Cake.Core;
 using Cake.Core.Annotations;
+using Cake.Core.Tooling;
 
 namespace Cake.Common.Tools.GitVersion;
 
@@ -15,6 +16,13 @@ namespace Cake.Common.Tools.GitVersion;
 /// install from nuget.org, or specify the ToolPath within the <see cref="GitVersionSettings" /> class:
 /// <code>
 /// #tool "dotnet:?package=GitVersion.Tool"
+/// </code>
+/// For GitVersion 7+, set <see cref="ToolSettings.MinToolVersion"/> so Cake emits POSIX arguments:
+/// <code>
+/// GitVersion(new GitVersionSettings {
+///     OutputType = GitVersionOutput.Json,
+///     MinToolVersion = 7
+/// });
 /// </code>
 /// </para>
 /// </summary>

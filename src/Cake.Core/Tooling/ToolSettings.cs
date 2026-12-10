@@ -13,11 +13,24 @@ namespace Cake.Core.Tooling;
 /// </summary>
 public class ToolSettings
 {
+    private ToolVersion _minToolVersion = ToolVersion.Zero;
+
     /// <summary>
     /// Gets or sets the tool path.
     /// </summary>
     /// <value>The tool path.</value>
     public FilePath ToolPath { get; set; }
+
+    /// <summary>
+    /// Gets or sets the minimum supported tool version used when generating arguments.
+    /// Defaults to <see cref="ToolVersion.Zero"/>, which preserves legacy argument syntax.
+    /// A null value is coerced to <see cref="ToolVersion.Zero"/>.
+    /// </summary>
+    public ToolVersion MinToolVersion
+    {
+        get => _minToolVersion;
+        set => _minToolVersion = value ?? ToolVersion.Zero;
+    }
 
     /// <summary>
     /// Gets or sets optional timeout for tool execution.

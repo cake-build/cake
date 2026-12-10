@@ -100,6 +100,25 @@ public sealed class GitVersionRunnerTests
             Assert.Equal(args, result.Args);
         }
 
+        [Theory]
+        [InlineData(null, "-output json")]
+        [InlineData("0.0.0", "-output json")]
+        [InlineData("6.9", "-output json")]
+        [InlineData("7", "--output json")]
+        [InlineData("7.0.0-beta.1", "--output json")]
+        [InlineData("7.0.0+sha", "--output json")]
+        [InlineData("7.0.1", "--output json")]
+        public void Should_Use_Legacy_Or_Posix_OutputType_Based_On_MinToolVersion(string minToolVersion, string args)
+        {
+            var fixture = new GitVersionRunnerFixture();
+            fixture.Settings.OutputType = GitVersionOutput.Json;
+            fixture.Settings.MinToolVersion = minToolVersion;
+
+            var result = fixture.Run();
+
+            Assert.Equal(args, result.Args);
+        }
+
         [Fact]
         public void Should_Add_OutputFile_If_Set_With_OutputType_File()
         {
@@ -113,6 +132,19 @@ public sealed class GitVersionRunnerTests
 
             // Then
             Assert.Equal("-output file -outputfile \"GitVersion.json\"", result.Args);
+        }
+
+        [Fact]
+        public void Should_Add_Posix_OutputFile_If_Set_With_GitVersion_7()
+        {
+            var fixture = new GitVersionRunnerFixture();
+            fixture.Settings.MinToolVersion = 7;
+            fixture.Settings.OutputType = GitVersionOutput.File;
+            fixture.Settings.OutputFile = "GitVersion.json";
+
+            var result = fixture.Run();
+
+            Assert.Equal("--output file --output-file \"GitVersion.json\"", result.Args);
         }
 
         [Fact]
@@ -130,6 +162,18 @@ public sealed class GitVersionRunnerTests
         }
 
         [Fact]
+        public void Should_Add_Posix_ShowVariable_To_Arguments_If_GitVersion_7()
+        {
+            var fixture = new GitVersionRunnerFixture();
+            fixture.Settings.MinToolVersion = 7;
+            fixture.Settings.ShowVariable = "FullSemVer";
+
+            var result = fixture.Run();
+
+            Assert.Equal("--show-variable FullSemVer", result.Args);
+        }
+
+        [Fact]
         public void Should_Add_Username_And_Password_To_Arguments_If_Set()
         {
             // Given
@@ -142,6 +186,19 @@ public sealed class GitVersionRunnerTests
 
             // Then
             Assert.Equal("-u \"bob\" -p \"password\"", result.Args);
+        }
+
+        [Fact]
+        public void Should_Add_Posix_Username_And_Password_If_GitVersion_7()
+        {
+            var fixture = new GitVersionRunnerFixture();
+            fixture.Settings.MinToolVersion = 7;
+            fixture.Settings.UserName = "bob";
+            fixture.Settings.Password = "password";
+
+            var result = fixture.Run();
+
+            Assert.Equal("--username \"bob\" --password \"password\"", result.Args);
         }
 
         [Fact]
@@ -174,6 +231,19 @@ public sealed class GitVersionRunnerTests
         }
 
         [Fact]
+        public void Should_Add_Posix_UpdateAssemblyInfo_If_GitVersion_7()
+        {
+            var fixture = new GitVersionRunnerFixture();
+            fixture.Settings.MinToolVersion = 7;
+            fixture.Settings.UpdateAssemblyInfo = true;
+            fixture.Settings.UpdateAssemblyInfoFilePath = "c:/temp/assemblyinfo.cs";
+
+            var result = fixture.Run();
+
+            Assert.Equal("--update-assembly-info \"c:/temp/assemblyinfo.cs\"", result.Args);
+        }
+
+        [Fact]
         public void Should_Add_ConfigFile_To_Arguments_If_Set()
         {
             // Given
@@ -188,6 +258,18 @@ public sealed class GitVersionRunnerTests
         }
 
         [Fact]
+        public void Should_Add_Posix_ConfigFile_If_GitVersion_7()
+        {
+            var fixture = new GitVersionRunnerFixture();
+            fixture.Settings.MinToolVersion = 7;
+            fixture.Settings.ConfigFile = "c:/temp/gitversion.yml";
+
+            var result = fixture.Run();
+
+            Assert.Equal("--config \"c:/temp/gitversion.yml\"", result.Args);
+        }
+
+        [Fact]
         public void Should_Add_RepositoryPath_To_Arguments_If_Set()
         {
             // Given
@@ -199,6 +281,18 @@ public sealed class GitVersionRunnerTests
 
             // Then
             Assert.Equal("-targetpath \"c:/temp\"", result.Args);
+        }
+
+        [Fact]
+        public void Should_Add_Posix_RepositoryPath_If_GitVersion_7()
+        {
+            var fixture = new GitVersionRunnerFixture();
+            fixture.Settings.MinToolVersion = 7;
+            fixture.Settings.RepositoryPath = "c:/temp";
+
+            var result = fixture.Run();
+
+            Assert.Equal("--target-path \"c:/temp\"", result.Args);
         }
 
         [Fact]
@@ -219,6 +313,21 @@ public sealed class GitVersionRunnerTests
         }
 
         [Fact]
+        public void Should_Add_Posix_DynamicRepoSettings_If_GitVersion_7()
+        {
+            var fixture = new GitVersionRunnerFixture();
+            fixture.Settings.MinToolVersion = 7;
+            fixture.Settings.Url = "http://mygitrepo.co.uk";
+            fixture.Settings.Branch = "master";
+            fixture.Settings.Commit = "abcdef";
+            fixture.Settings.DynamicRepositoryPath = "c:/temp";
+
+            var result = fixture.Run();
+
+            Assert.Equal("--url \"http://mygitrepo.co.uk\" --branch master --commit \"abcdef\" --dynamic-repo-location \"c:/temp\"", result.Args);
+        }
+
+        [Fact]
         public void Should_Add_LogFilePath_To_Arguments_If_Set()
         {
             // Given
@@ -230,6 +339,18 @@ public sealed class GitVersionRunnerTests
 
             // Then
             Assert.Equal("-l \"c:/temp/gitversion.log\"", result.Args);
+        }
+
+        [Fact]
+        public void Should_Add_Posix_LogFilePath_If_GitVersion_7()
+        {
+            var fixture = new GitVersionRunnerFixture();
+            fixture.Settings.MinToolVersion = 7;
+            fixture.Settings.LogFilePath = "c:/temp/gitversion.log";
+
+            var result = fixture.Run();
+
+            Assert.Equal("--log-file \"c:/temp/gitversion.log\"", result.Args);
         }
 
         [Theory]
@@ -341,6 +462,31 @@ public sealed class GitVersionRunnerTests
             var result = fixture.Run();
 
             // Then
+            Assert.Equal(args, result.Args);
+        }
+
+        [Theory]
+        [InlineData(true, "--no-fetch")]
+        [InlineData(true, "--no-cache")]
+        [InlineData(true, "--no-normalize")]
+        [InlineData(true, "--diagnose")]
+        [InlineData(true, "--update-project-files")]
+        [InlineData(true, "--ensure-assembly-info")]
+        [InlineData(true, "--update-wix-version-file")]
+        public void Should_Add_Posix_Boolean_Switches_If_GitVersion_7(bool enabled, string args)
+        {
+            var fixture = new GitVersionRunnerFixture();
+            fixture.Settings.MinToolVersion = 7;
+            fixture.Settings.NoFetch = args == "--no-fetch" && enabled;
+            fixture.Settings.NoCache = args == "--no-cache" && enabled;
+            fixture.Settings.NoNormalize = args == "--no-normalize" && enabled;
+            fixture.Settings.Diag = args == "--diagnose" && enabled;
+            fixture.Settings.UpdateProjectFiles = args == "--update-project-files" && enabled;
+            fixture.Settings.EnsureAssemblyInfo = args == "--ensure-assembly-info" && enabled;
+            fixture.Settings.UpdateWixVersionFile = args == "--update-wix-version-file" && enabled;
+
+            var result = fixture.Run();
+
             Assert.Equal(args, result.Args);
         }
 
@@ -534,6 +680,8 @@ public sealed class GitVersionRunnerTests
             var result = fixture.RunGitVersion();
 
             Assert.Equal("6.1.0", result.MajorMinorPatch);
+            Assert.Equal(41, result.CommitsSinceVersionSource);
+            Assert.Equal(41, result.VersionSourceDistance);
             Assert.Equal("0041", result.CommitsSinceVersionSourcePadded);
             Assert.Equal("0041", result.BuildMetaDataPadded);
             Assert.Equal("6.1.0-alpha41", result.LegacySemVer);
@@ -542,6 +690,136 @@ public sealed class GitVersionRunnerTests
             Assert.Equal("6.1.0-alpha0041", result.NuGetVersion);
             Assert.Equal("-alpha", result.NuGetPreReleaseTagV2);
             Assert.Equal("-alpha", result.NuGetPreReleaseTag);
+        }
+
+        [Fact]
+        public void Should_Populate_Legacy_Properties_When_Not_Returned_By_GitVersion_7()
+        {
+            var fixture = new GitVersionRunnerFixture(
+                [
+                    "{",
+                    "  \"Major\":6,",
+                    "  \"Minor\":1,",
+                    "  \"Patch\":0,",
+                    "  \"PreReleaseLabel\":\"alpha.41\",",
+                    "  \"PreReleaseLabelWithDash\":\"-alpha.41\",",
+                    "  \"PreReleaseLabelName\":\"alpha\",",
+                    "  \"PreReleaseLabelNameWithDash\":\"-alpha\",",
+                    "  \"PreReleaseNumber\":\"41\",",
+                    "  \"BuildMetaData\":\"41.Branch.feature.Sha.abc123\",",
+                    "  \"MajorMinorPatch\":\"6.1.0\",",
+                    "  \"SemVer\":\"6.1.0-alpha.41\",",
+                    "  \"FullSemVer\":\"6.1.0-alpha.41+41\",",
+                    "  \"BranchName\":\"feature/gh-4575\",",
+                    "  \"Sha\":\"abc123def456\",",
+                    "  \"VersionSourceDistance\":\"41\",",
+                    "  \"VersionSourceIncrement\":\"Minor\",",
+                    "  \"VersionSourceSemVer\":\"6.0.0\",",
+                    "  \"CustomVersion\":\"\",",
+                    "  \"SemVerSourceSemVer\":\"6.0.0\",",
+                    "  \"SemVerSourceSha\":\"def456\",",
+                    "  \"SemVerSourceIncrement\":\"Minor\",",
+                    "  \"CommitCountSourceSha\":\"abc123def456\",",
+                    "  \"CommitCountSourceDistance\":\"41\"",
+                    "}"
+                ]);
+            fixture.Settings.OutputType = GitVersionOutput.Json;
+
+            var result = fixture.RunGitVersion();
+
+            Assert.Equal(41, result.VersionSourceDistance);
+            Assert.Equal("Minor", result.VersionSourceIncrement);
+            Assert.Equal("6.0.0", result.VersionSourceSemVer);
+            Assert.Equal("6.0.0", result.SemVerSourceSemVer);
+            Assert.Equal("def456", result.SemVerSourceSha);
+            Assert.Equal("Minor", result.SemVerSourceIncrement);
+            Assert.Equal("abc123def456", result.CommitCountSourceSha);
+            Assert.Equal(41, result.CommitCountSourceDistance);
+            Assert.Equal("alpha", result.PreReleaseLabelName);
+            Assert.Equal("-alpha", result.PreReleaseLabelNameWithDash);
+            Assert.Equal("alpha", result.PreReleaseLabel);
+            Assert.Equal("-alpha", result.PreReleaseLabelWithDash);
+            Assert.Equal("alpha.41", result.PreReleaseTag);
+            Assert.Equal("-alpha.41", result.PreReleaseTagWithDash);
+            Assert.Equal(41, result.CommitsSinceVersionSource);
+            Assert.Equal("0041", result.CommitsSinceVersionSourcePadded);
+            Assert.Equal("0041", result.BuildMetaDataPadded);
+            Assert.Equal("6.1.0-alpha41", result.LegacySemVer);
+            Assert.Equal("6.1.0-alpha0041", result.LegacySemVerPadded);
+            Assert.Equal("6.1.0-alpha0041", result.NuGetVersionV2);
+            Assert.Equal("6.1.0-alpha0041", result.NuGetVersion);
+            Assert.Equal("-alpha", result.NuGetPreReleaseTagV2);
+            Assert.Equal("-alpha", result.NuGetPreReleaseTag);
+        }
+
+        [Fact]
+        public void Should_Backfill_VersionSourceDistance_From_CommitsSinceVersionSource()
+        {
+            var fixture = new GitVersionRunnerFixture(
+                [
+                    "{",
+                    "  \"Major\":5,",
+                    "  \"Minor\":0,",
+                    "  \"Patch\":0,",
+                    "  \"MajorMinorPatch\":\"5.0.0\",",
+                    "  \"CommitsSinceVersionSource\":\"12\"",
+                    "}"
+                ]);
+            fixture.Settings.OutputType = GitVersionOutput.Json;
+
+            var result = fixture.RunGitVersion();
+
+            Assert.Equal(12, result.CommitsSinceVersionSource);
+            Assert.Equal(12, result.VersionSourceDistance);
+        }
+
+        [Fact]
+        public void Should_Not_Backfill_VersionSourceDistance_From_CommitCountSourceDistance()
+        {
+            var fixture = new GitVersionRunnerFixture(
+                [
+                    "{",
+                    "  \"Major\":7,",
+                    "  \"Minor\":0,",
+                    "  \"Patch\":0,",
+                    "  \"MajorMinorPatch\":\"7.0.0\",",
+                    "  \"CommitCountSourceDistance\":\"9\"",
+                    "}"
+                ]);
+            fixture.Settings.OutputType = GitVersionOutput.Json;
+
+            var result = fixture.RunGitVersion();
+
+            Assert.Equal(9, result.CommitsSinceVersionSource);
+            Assert.Null(result.VersionSourceDistance);
+        }
+
+        [Fact]
+        public void Should_Synthesize_PreReleaseLabelNameWithDash_When_Missing()
+        {
+            var fixture = new GitVersionRunnerFixture(
+                [
+                    "{",
+                    "  \"Major\":6,",
+                    "  \"Minor\":1,",
+                    "  \"Patch\":0,",
+                    "  \"PreReleaseLabel\":\"alpha.41\",",
+                    "  \"PreReleaseLabelWithDash\":\"-alpha.41\",",
+                    "  \"PreReleaseLabelName\":\"alpha\",",
+                    "  \"PreReleaseNumber\":\"41\",",
+                    "  \"MajorMinorPatch\":\"6.1.0\",",
+                    "  \"SemVer\":\"6.1.0-alpha.41\"",
+                    "}"
+                ]);
+            fixture.Settings.OutputType = GitVersionOutput.Json;
+
+            var result = fixture.RunGitVersion();
+
+            Assert.Equal("-alpha", result.PreReleaseLabelNameWithDash);
+            Assert.Equal("alpha", result.PreReleaseLabel);
+            Assert.Equal("-alpha", result.PreReleaseLabelWithDash);
+            Assert.Equal("alpha.41", result.PreReleaseTag);
+            Assert.Equal("6.1.0-alpha41", result.LegacySemVer);
         }
 
         [Theory]
@@ -579,6 +857,23 @@ public sealed class GitVersionRunnerTests
 
             // Then
             Assert.Equal($"-verbosity {arg}", result.Args);
+        }
+
+        [Theory]
+        [InlineData(GitVersionVerbosity.Quiet, nameof(GitVersionVerbosity.Quiet))]
+        [InlineData(GitVersionVerbosity.Diagnostic, nameof(GitVersionVerbosity.Diagnostic))]
+        [InlineData(GitVersionVerbosity.Verbose, nameof(GitVersionVerbosity.Verbose))]
+        [InlineData(GitVersionVerbosity.Normal, nameof(GitVersionVerbosity.Normal))]
+        [InlineData(GitVersionVerbosity.Minimal, nameof(GitVersionVerbosity.Minimal))]
+        public void Should_Add_Posix_Verbosity_To_Arguments_If_GitVersion_7(GitVersionVerbosity verbosity, string arg)
+        {
+            var fixture = new GitVersionRunnerFixture();
+            fixture.Settings.MinToolVersion = 7;
+            fixture.Settings.Verbosity = verbosity;
+
+            var result = fixture.Run();
+
+            Assert.Equal($"--verbosity {arg}", result.Args);
         }
     }
 }
