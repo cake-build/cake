@@ -150,15 +150,15 @@ public sealed class RoslynScriptSession : IScriptSession
         }
 
         // Create the script options dynamically.
-        // Revert to LanguageVersion.CSharp15 when stable Roslyn/.NET 11 bits ship.
-        // https://github.com/cake-build/cake/issues/5002
+        // Keep script submissions on compiler state machines. ScriptOptions.WithParseOptions is
+        // internal, so runtime-async=on cannot be set through supported scripting APIs.
         var options = Microsoft.CodeAnalysis.Scripting.ScriptOptions.Default
             .AddImports(Namespaces.Except(script.ExcludedNamespaces.Keys))
             .AddReferences(References)
             .AddReferences(ReferencePaths.Select(r => r.FullPath))
             .WithEmitDebugInformation(_settings.Debug)
             .WithMetadataResolver(Microsoft.CodeAnalysis.Scripting.ScriptMetadataResolver.Default)
-            .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview);
+            .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp15);
 
         var roslynScript = CSharpScript.Create(code, options, _host.GetType());
 
