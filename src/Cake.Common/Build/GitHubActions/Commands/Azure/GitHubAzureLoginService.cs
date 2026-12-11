@@ -3,15 +3,12 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Cake.Common.Build.TrustedPublishing;
 using Cake.Core;
 using Cake.Core.IO;
 
@@ -26,14 +23,12 @@ internal sealed class GitHubAzureLoginService
     private const string OidcRequestTokenVariable = "ACTIONS_ID_TOKEN_REQUEST_TOKEN";
     private const string OidcRequestUrlVariable = "ACTIONS_ID_TOKEN_REQUEST_URL";
     private const string UserAgent = "Cake";
-    private const string GrantType = "client_credentials";
-    private const string ClientAssertionType = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
-    private const string DefaultTokenAuthority = "https://login.microsoftonline.com";
 
     private readonly ICakeEnvironment _environment;
     private readonly IFileSystem _fileSystem;
     private readonly Func<string, HttpClient> _createHttpClient;
     private readonly Action<string> _maskSecret;
+    private readonly AzureTokenExchangeService _tokenExchangeService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GitHubAzureLoginService"/> class.
@@ -52,6 +47,7 @@ internal sealed class GitHubAzureLoginService
         _fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
         _createHttpClient = createHttpClient ?? throw new ArgumentNullException(nameof(createHttpClient));
         _maskSecret = maskSecret ?? throw new ArgumentNullException(nameof(maskSecret));
+        _tokenExchangeService = new AzureTokenExchangeService(createHttpClient, UserAgent);
     }
 
     /// <summary>
@@ -66,15 +62,11 @@ internal sealed class GitHubAzureLoginService
 
         var oidcJwt = await GetGitHubOidcJwtAsync(settings, cancellationToken).ConfigureAwait(false);
 
-        var authority = string.IsNullOrWhiteSpace(settings.TokenAuthority)
-            ? DefaultTokenAuthority
-            : settings.TokenAuthority.TrimEnd('/');
-        var tokenEndpoint = $"{authority}/{settings.TenantId}/oauth2/v2.0/token";
-
-        var accessToken = await ExchangeForAzureAccessTokenAsync(
-            tokenEndpoint,
+        var accessToken = await _tokenExchangeService.ExchangeAsync(
+            settings.TenantId,
             settings.ClientId,
             settings.Scope,
+            settings.TokenAuthority,
             oidcJwt,
             cancellationToken).ConfigureAwait(false);
 
@@ -103,10 +95,12 @@ internal sealed class GitHubAzureLoginService
 
         var oidcJwt = await GetGitHubOidcJwtAsync(settings, cancellationToken).ConfigureAwait(false);
 
-        var outputPath = federatedTokenFile ?? GetDefaultFederatedTokenFilePath();
-
-        EnsureParentDirectoryExists(outputPath);
-        await WriteFederatedTokenFileAsync(outputPath, oidcJwt, cancellationToken).ConfigureAwait(false);
+        var outputPath = await _tokenExchangeService.WriteFederatedTokenFileAsync(
+            _fileSystem,
+            _environment,
+            federatedTokenFile,
+            oidcJwt,
+            cancellationToken).ConfigureAwait(false);
 
         return new GitHubAzureWorkloadIdentityInfo(settings.TenantId, settings.ClientId, outputPath);
     }
@@ -122,13 +116,6 @@ internal sealed class GitHubAzureLoginService
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(settings.Scope, "scope");
         }
-    }
-
-    private FilePath GetDefaultFederatedTokenFilePath()
-    {
-        var baseDirectory = _environment.GetSpecialPath(SpecialPath.LocalTemp);
-        var id = Guid.CreateVersion7().ToString("n");
-        return baseDirectory.CombineWithFilePath(new FilePath($"cake-azure-fed-{id}.jwt"));
     }
 
     private async Task<string> GetGitHubOidcJwtAsync(GitHubAzureLoginSettings settings, CancellationToken cancellationToken)
@@ -149,25 +136,6 @@ internal sealed class GitHubAzureLoginService
         MaskSecret(oidcJwt);
 
         return oidcJwt;
-    }
-
-    private void EnsureParentDirectoryExists(FilePath filePath)
-    {
-        var parent = filePath.GetDirectory();
-        if (parent is null)
-        {
-            return;
-        }
-
-        _fileSystem.GetDirectory(parent).Create();
-    }
-
-    private async Task WriteFederatedTokenFileAsync(FilePath path, string oidcJwt, CancellationToken cancellationToken)
-    {
-        var file = _fileSystem.GetFile(path);
-        await using var stream = file.Open(FileMode.Create, FileAccess.Write, FileShare.None);
-        var bytes = Encoding.UTF8.GetBytes(oidcJwt);
-        await stream.WriteAsync(bytes.AsMemory(0, bytes.Length), cancellationToken).ConfigureAwait(false);
     }
 
     private static Uri BuildOidcTokenRequestUri(string oidcRequestUrl, string audience)
@@ -204,75 +172,6 @@ internal sealed class GitHubAzureLoginService
         }
 
         return tokenResponse.Value;
-    }
-
-    private async Task<string> ExchangeForAzureAccessTokenAsync(
-        string tokenEndpoint,
-        string clientId,
-        string scope,
-        string oidcJwt,
-        CancellationToken cancellationToken)
-    {
-        using var content = new FormUrlEncodedContent(new Dictionary<string, string>
-        {
-            ["client_id"] = clientId,
-            ["scope"] = scope,
-            ["grant_type"] = GrantType,
-            ["client_assertion_type"] = ClientAssertionType,
-            ["client_assertion"] = oidcJwt
-        });
-
-        using var httpClient = _createHttpClient(nameof(ExchangeForAzureAccessTokenAsync));
-        using var request = new HttpRequestMessage(HttpMethod.Post, tokenEndpoint) { Content = content };
-        request.Headers.UserAgent.ParseAdd(UserAgent);
-
-        using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            var errorBody = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            var message = BuildAzureTokenErrorMessage(response.StatusCode, errorBody);
-            throw new CakeException(message);
-        }
-
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        var tokenPayload = await JsonSerializer.DeserializeAsync(
-            stream,
-            GitHubAzureLoginJsonContext.Default.AzureOAuthTokenResponse,
-            cancellationToken).ConfigureAwait(false);
-
-        if (string.IsNullOrWhiteSpace(tokenPayload?.AccessToken))
-        {
-            throw new CakeException("Azure token response did not contain \"access_token\".");
-        }
-
-        return tokenPayload.AccessToken;
-    }
-
-    private static string BuildAzureTokenErrorMessage(HttpStatusCode statusCode, string errorBody)
-    {
-        var errorMessage = $"Azure token request failed ({(int)statusCode} {statusCode})";
-
-        try
-        {
-            var errorJson = JsonSerializer.Deserialize(
-                errorBody,
-                GitHubAzureLoginJsonContext.Default.AzureOAuthErrorResponse);
-
-            if (!string.IsNullOrEmpty(errorJson?.Error))
-            {
-                var detail = string.IsNullOrEmpty(errorJson.ErrorDescription)
-                    ? errorJson.Error
-                    : $"{errorJson.Error}: {errorJson.ErrorDescription}";
-                return $"{errorMessage}: {detail}";
-            }
-        }
-        catch (JsonException)
-        {
-            // Fall through to raw body
-        }
-
-        return $"{errorMessage}: {errorBody}";
     }
 
     private void MaskSecret(string secret)

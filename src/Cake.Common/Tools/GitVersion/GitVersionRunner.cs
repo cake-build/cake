@@ -78,10 +78,11 @@ public sealed class GitVersionRunner : Tool<GitVersionSettings>
     private ProcessArgumentBuilder GetArguments(GitVersionSettings settings)
     {
         var builder = new ProcessArgumentBuilder();
+        var posix = settings.MinToolVersion?.Major >= 7;
 
         if (settings.OutputType.HasValue)
         {
-            builder.Append("-output");
+            builder.Append(Switch(posix, "-output", "--output"));
 
             switch (settings.OutputType.Value)
             {
@@ -96,7 +97,7 @@ public sealed class GitVersionRunner : Tool<GitVersionSettings>
 
                     if (settings.OutputFile != null)
                     {
-                        builder.Append("-outputfile");
+                        builder.Append(Switch(posix, "-outputfile", "--output-file"));
                         builder.AppendQuoted(settings.OutputFile.FullPath);
                     }
 
@@ -106,22 +107,22 @@ public sealed class GitVersionRunner : Tool<GitVersionSettings>
 
         if (!string.IsNullOrWhiteSpace(settings.ShowVariable))
         {
-            builder.Append("-showvariable");
+            builder.Append(Switch(posix, "-showvariable", "--show-variable"));
             builder.Append(settings.ShowVariable);
         }
 
         if (!string.IsNullOrWhiteSpace(settings.UserName))
         {
-            builder.Append("-u");
+            builder.Append(Switch(posix, "-u", "--username"));
             builder.AppendQuoted(settings.UserName);
 
-            builder.Append("-p");
+            builder.Append(Switch(posix, "-p", "--password"));
             builder.AppendQuotedSecret(settings.Password);
         }
 
         if (settings.UpdateAssemblyInfo)
         {
-            builder.Append("-updateassemblyinfo");
+            builder.Append(Switch(posix, "-updateassemblyinfo", "--update-assembly-info"));
 
             if (settings.UpdateAssemblyInfoFilePath != null)
             {
@@ -131,17 +132,17 @@ public sealed class GitVersionRunner : Tool<GitVersionSettings>
 
         if (settings.RepositoryPath != null)
         {
-            builder.Append("-targetpath");
+            builder.Append(Switch(posix, "-targetpath", "--target-path"));
             builder.AppendQuoted(settings.RepositoryPath.FullPath);
         }
         else if (!string.IsNullOrWhiteSpace(settings.Url))
         {
-            builder.Append("-url");
+            builder.Append(Switch(posix, "-url", "--url"));
             builder.AppendQuoted(settings.Url);
 
             if (!string.IsNullOrWhiteSpace(settings.Branch))
             {
-                builder.Append("-b");
+                builder.Append(Switch(posix, "-b", "--branch"));
                 builder.Append(settings.Branch);
             }
             else
@@ -151,86 +152,87 @@ public sealed class GitVersionRunner : Tool<GitVersionSettings>
 
             if (!string.IsNullOrWhiteSpace(settings.Commit))
             {
-                builder.Append("-c");
+                builder.Append(Switch(posix, "-c", "--commit"));
                 builder.AppendQuoted(settings.Commit);
             }
 
             if (settings.DynamicRepositoryPath != null)
             {
-                builder.Append("-dynamicRepoLocation");
+                builder.Append(Switch(posix, "-dynamicRepoLocation", "--dynamic-repo-location"));
                 builder.AppendQuoted(settings.DynamicRepositoryPath.FullPath);
             }
         }
 
         if (settings.LogFilePath != null)
         {
-            builder.Append("-l");
+            builder.Append(Switch(posix, "-l", "--log-file"));
             builder.AppendQuoted(settings.LogFilePath.FullPath);
         }
 
         if (settings.ConfigFile != null)
         {
-            builder.Append("-config");
+            builder.Append(Switch(posix, "-config", "--config"));
             builder.AppendQuoted(settings.ConfigFile.FullPath);
         }
 
         if (settings.NoFetch)
         {
-            builder.Append("-nofetch");
+            builder.Append(Switch(posix, "-nofetch", "--no-fetch"));
         }
 
         if (settings.NoCache)
         {
-            builder.Append("-nocache");
+            builder.Append(Switch(posix, "-nocache", "--no-cache"));
         }
 
         if (settings.NoNormalize)
         {
-            builder.Append("-nonormalize");
+            builder.Append(Switch(posix, "-nonormalize", "--no-normalize"));
         }
 
         if (settings.Diag)
         {
-            builder.Append("-diag");
+            builder.Append(Switch(posix, "-diag", "--diagnose"));
         }
 
         if (settings.UpdateProjectFiles)
         {
-            builder.Append("-updateprojectfiles");
+            builder.Append(Switch(posix, "-updateprojectfiles", "--update-project-files"));
         }
 
         if (settings.EnsureAssemblyInfo)
         {
-            builder.Append("-ensureassemblyinfo");
+            builder.Append(Switch(posix, "-ensureassemblyinfo", "--ensure-assembly-info"));
         }
 
         if (settings.UpdateWixVersionFile)
         {
-            builder.Append("-updatewixversionfile");
+            builder.Append(Switch(posix, "-updatewixversionfile", "--update-wix-version-file"));
         }
 
+        var verbosity = Switch(posix, "-verbosity", "--verbosity");
         if (settings.Verbosity.HasValue)
         {
             switch (settings.Verbosity.Value)
             {
                 case GitVersionVerbosity.Quiet:
-                    builder.Append("-verbosity");
+                    builder.Append(verbosity);
                     builder.Append(nameof(Verbosity.Quiet));
                     break;
                 case GitVersionVerbosity.Diagnostic:
-                    builder.Append("-verbosity");
+                    builder.Append(verbosity);
                     builder.Append(nameof(Verbosity.Diagnostic));
                     break;
                 case GitVersionVerbosity.Verbose:
-                    builder.Append("-verbosity");
+                    builder.Append(verbosity);
                     builder.Append(nameof(Verbosity.Verbose));
                     break;
                 case GitVersionVerbosity.Normal:
-                    builder.Append("-verbosity");
+                    builder.Append(verbosity);
                     builder.Append(nameof(Verbosity.Normal));
                     break;
                 case GitVersionVerbosity.Minimal:
-                    builder.Append("-verbosity");
+                    builder.Append(verbosity);
                     builder.Append(nameof(Verbosity.Minimal));
                     break;
             }
@@ -240,19 +242,19 @@ public sealed class GitVersionRunner : Tool<GitVersionSettings>
             switch (_log.Verbosity)
             {
                 case Verbosity.Quiet:
-                    builder.Append("-verbosity");
+                    builder.Append(verbosity);
                     builder.Append(nameof(Verbosity.Quiet));
                     break;
                 case Verbosity.Diagnostic:
-                    builder.Append("-verbosity");
+                    builder.Append(verbosity);
                     builder.Append(nameof(Verbosity.Diagnostic));
                     break;
                 case Verbosity.Verbose:
-                    builder.Append("-verbosity");
+                    builder.Append(verbosity);
                     builder.Append(nameof(Verbosity.Verbose));
                     break;
                 case Verbosity.Minimal:
-                    builder.Append("-verbosity");
+                    builder.Append(verbosity);
                     builder.Append(nameof(Verbosity.Minimal));
                     break;
             }
@@ -260,6 +262,9 @@ public sealed class GitVersionRunner : Tool<GitVersionSettings>
 
         return builder;
     }
+
+    private static string Switch(bool posix, string legacyName, string posixName)
+        => posix ? posixName : legacyName;
 
     /// <summary>
     /// Gets the name of the tool.

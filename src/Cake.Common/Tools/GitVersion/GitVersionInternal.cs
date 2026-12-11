@@ -65,6 +65,20 @@ internal class GitVersionInternal
         set => GitVersion.PreReleaseLabelWithDash = value;
     }
 
+    [JsonPropertyName("PreReleaseLabelName")]
+    public string PreReleaseLabelName
+    {
+        get => GitVersion.PreReleaseLabelName;
+        set => GitVersion.PreReleaseLabelName = value;
+    }
+
+    [JsonPropertyName("PreReleaseLabelNameWithDash")]
+    public string PreReleaseLabelNameWithDash
+    {
+        get => GitVersion.PreReleaseLabelNameWithDash;
+        set => GitVersion.PreReleaseLabelNameWithDash = value;
+    }
+
     [JsonPropertyName("PreReleaseNumber")]
     public string PreReleaseNumber
     {
@@ -217,6 +231,69 @@ internal class GitVersionInternal
     {
         get => GitVersion.VersionSourceSha;
         set => GitVersion.VersionSourceSha = value;
+    }
+
+    [JsonPropertyName("VersionSourceDistance")]
+    public string VersionSourceDistance
+    {
+        get => ToString(GitVersion.VersionSourceDistance);
+        set => GitVersion.VersionSourceDistance = ToNullableInt(value);
+    }
+
+    [JsonPropertyName("VersionSourceIncrement")]
+    public string VersionSourceIncrement
+    {
+        get => GitVersion.VersionSourceIncrement;
+        set => GitVersion.VersionSourceIncrement = value;
+    }
+
+    [JsonPropertyName("VersionSourceSemVer")]
+    public string VersionSourceSemVer
+    {
+        get => GitVersion.VersionSourceSemVer;
+        set => GitVersion.VersionSourceSemVer = value;
+    }
+
+    [JsonPropertyName("CustomVersion")]
+    public string CustomVersion
+    {
+        get => GitVersion.CustomVersion;
+        set => GitVersion.CustomVersion = value;
+    }
+
+    [JsonPropertyName("SemVerSourceSemVer")]
+    public string SemVerSourceSemVer
+    {
+        get => GitVersion.SemVerSourceSemVer;
+        set => GitVersion.SemVerSourceSemVer = value;
+    }
+
+    [JsonPropertyName("SemVerSourceSha")]
+    public string SemVerSourceSha
+    {
+        get => GitVersion.SemVerSourceSha;
+        set => GitVersion.SemVerSourceSha = value;
+    }
+
+    [JsonPropertyName("SemVerSourceIncrement")]
+    public string SemVerSourceIncrement
+    {
+        get => GitVersion.SemVerSourceIncrement;
+        set => GitVersion.SemVerSourceIncrement = value;
+    }
+
+    [JsonPropertyName("CommitCountSourceSha")]
+    public string CommitCountSourceSha
+    {
+        get => GitVersion.CommitCountSourceSha;
+        set => GitVersion.CommitCountSourceSha = value;
+    }
+
+    [JsonPropertyName("CommitCountSourceDistance")]
+    public string CommitCountSourceDistance
+    {
+        get => ToString(GitVersion.CommitCountSourceDistance);
+        set => GitVersion.CommitCountSourceDistance = ToNullableInt(value);
     }
 
     [JsonPropertyName("CommitsSinceVersionSource")]

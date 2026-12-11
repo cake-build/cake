@@ -3,12 +3,12 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
-using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Cake.Common.Build.TrustedPublishing;
 using Cake.Core;
 
 namespace Cake.Common.Build.GitHubActions.Commands.NuGet;
@@ -25,6 +25,7 @@ internal sealed class GitHubNuGetLoginService
     private readonly ICakeEnvironment _environment;
     private readonly Func<string, HttpClient> _createHttpClient;
     private readonly Action<string> _maskSecret;
+    private readonly NuGetTokenExchangeService _tokenExchangeService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GitHubNuGetLoginService"/> class.
@@ -40,6 +41,7 @@ internal sealed class GitHubNuGetLoginService
         _environment = environment ?? throw new ArgumentNullException(nameof(environment));
         _createHttpClient = createHttpClient ?? throw new ArgumentNullException(nameof(createHttpClient));
         _maskSecret = maskSecret ?? throw new ArgumentNullException(nameof(maskSecret));
+        _tokenExchangeService = new NuGetTokenExchangeService(createHttpClient, UserAgent);
     }
 
     /// <summary>
@@ -71,7 +73,7 @@ internal sealed class GitHubNuGetLoginService
 
         MaskSecret(oidcJwt);
 
-        var apiKey = await ExchangeForNuGetApiKeyAsync(settings.UserName, settings.TokenServiceUrl, oidcJwt, cancellationToken).ConfigureAwait(false);
+        var apiKey = await _tokenExchangeService.ExchangeAsync(settings.UserName, settings.TokenServiceUrl, oidcJwt, cancellationToken).ConfigureAwait(false);
 
         MaskSecret(apiKey);
 
@@ -112,72 +114,6 @@ internal sealed class GitHubNuGetLoginService
         }
 
         return tokenResponse.Value;
-    }
-
-    private async Task<string> ExchangeForNuGetApiKeyAsync(
-        string userName,
-        string tokenServiceUrl,
-        string oidcJwt,
-        CancellationToken cancellationToken)
-    {
-        var body = new NuGetTokenExchangeRequest(userName, "ApiKey");
-
-        var json = JsonSerializer.SerializeToUtf8Bytes(body, GitHubNuGetLoginJsonContext.Default.NuGetTokenExchangeRequest);
-
-        using var httpClient = _createHttpClient(nameof(ExchangeForNuGetApiKeyAsync));
-        using var request = new HttpRequestMessage(HttpMethod.Post, tokenServiceUrl)
-        {
-            Content = new ByteArrayContent(json)
-        };
-
-        request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/json");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", oidcJwt);
-        request.Headers.UserAgent.ParseAdd(UserAgent);
-
-        using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            var errorBody = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            var message = BuildTokenExchangeErrorMessage(response.StatusCode, errorBody);
-            throw new CakeException(message);
-        }
-
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        var exchange = await JsonSerializer.DeserializeAsync(
-            stream,
-            GitHubNuGetLoginJsonContext.Default.NuGetTokenExchangeResponse,
-            cancellationToken).ConfigureAwait(false);
-
-        if (string.IsNullOrWhiteSpace(exchange?.ApiKey))
-        {
-            throw new CakeException("Response did not contain \"apiKey\".");
-        }
-
-        return exchange.ApiKey;
-    }
-
-    private static string BuildTokenExchangeErrorMessage(HttpStatusCode statusCode, string errorBody)
-    {
-        var errorMessage = $"Token exchange failed ({(int)statusCode} {statusCode})";
-
-        try
-        {
-            var errorJson = JsonSerializer.Deserialize(
-                errorBody,
-                GitHubNuGetLoginJsonContext.Default.NuGetTokenErrorResponse);
-
-            if (!string.IsNullOrEmpty(errorJson?.Error))
-            {
-                return $"{errorMessage}: {errorJson.Error}";
-            }
-        }
-        catch (JsonException)
-        {
-            // Fall through to raw body
-        }
-
-        return $"{errorMessage}: {errorBody}";
     }
 
     private void MaskSecret(string secret)

@@ -25,7 +25,7 @@ public class GitLabCIProvider : IGitLabCIProvider
     {
         _environment = environment ?? throw new ArgumentNullException(nameof(environment));
         Environment = new GitLabCIEnvironmentInfo(environment);
-        Commands = new GitLabCICommands(fileSystem);
+        Commands = new GitLabCICommands(fileSystem, environment, _ => new System.Net.Http.HttpClient());
     }
 
     /// <inheritdoc/>

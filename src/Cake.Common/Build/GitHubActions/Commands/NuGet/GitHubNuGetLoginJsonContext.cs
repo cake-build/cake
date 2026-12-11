@@ -10,9 +10,6 @@ namespace Cake.Common.Build.GitHubActions.Commands.NuGet;
 /// Source-generated JSON serialization context for GitHub NuGet login HTTP payloads.
 /// </summary>
 [JsonSerializable(typeof(GitHubOidcTokenResponse))]
-[JsonSerializable(typeof(NuGetTokenExchangeRequest))]
-[JsonSerializable(typeof(NuGetTokenExchangeResponse))]
-[JsonSerializable(typeof(NuGetTokenErrorResponse))]
 internal partial class GitHubNuGetLoginJsonContext : JsonSerializerContext
 {
 }
