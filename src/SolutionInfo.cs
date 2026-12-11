@@ -10,7 +10,7 @@
 using System.Reflection;
 
 [assembly: AssemblyProduct("Cake")]
-[assembly: AssemblyVersion("7.0.0.0")]
-[assembly: AssemblyFileVersion("7.0.0.0")]
-[assembly: AssemblyInformationalVersion("7.0.0-beta.1+1946.Branch.release-7.0.0.Sha.ad487ea898235304d3b61ac574bd99d37b900a24")]
+[assembly: AssemblyVersion("7.1.0.0")]
+[assembly: AssemblyFileVersion("7.1.0.0")]
+[assembly: AssemblyInformationalVersion("7.1.0-beta.1+1980.Branch.release-7.1.0.Sha.257c59270b8665b1cf6adcb6d653eb6382e874d8")]
 [assembly: AssemblyCopyright("Copyright (c) .NET Foundation and Contributors")]
