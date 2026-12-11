@@ -1,3 +1,16 @@
+### New in 7.1.0 (Released 2026/12/11)
+
+* #5198 Add GitLab CI AzureLogin for OIDC.
+* #5196 Add GitLab CI NuGetLogin for OIDC trusted publishing.
+* #5222 Update Microsoft.CodeAnalysis.CSharp.Scripting to 5.12.0.
+* #5220 Update NuGet.* to 8.0.1.
+* #5212 Update Microsoft.Extensions.DependencyInjection to 10.0.16 (net10.0) & 11.0.1 (net11.0).
+* #5208 Update System.Security.Cryptography.Pkcs to 10.0.16 (net10.0) & 11.0.1 (net11.0).
+* #5207 Update Microsoft.Bcl.Cryptograph to 10.0.16 & 11.0.1.
+* #5205 Update Microsoft.IdentityModel.JsonWebTokens to 8.25.0.
+* #5200 Update NuGet.* to 7.9.1.
+* #5192 Unable to use GitVersion 7 with Cake.
+
 ### New in 7.0.0 (Released 2026/11/10)
 
 * #5169 Make environment-defaulted DotNet switches tri-state to allow explicit opt-out.
