@@ -47,19 +47,10 @@ public record BuildPaths(
             if (signClientPath == null)
             {
                 context.Information("Installing sign tool...");
-                context.CakeExecuteScript(
-                    "./build/signtool.cake",
-                    new CakeSettings {
-                        Verbosity = Verbosity.Quiet,
-                        EnvironmentVariables = {
-                            ["CAKE_PATHS_TOOLS"] = context.MakeAbsolute(context.Directory("./tools")).FullPath
-                        }
-                    }
-                );
-                
+                context.InstallTool("dotnet:https://api.nuget.org/v3/index.json?package=sign&version=0.9.1-beta.26608.1&prerelease");
+
                 signClientPath = context.Tools.Resolve("sign.exe")
                                     ?? throw new Exception("Failed to locate sign tool");
-
             }
         }
 

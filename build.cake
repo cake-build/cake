@@ -177,36 +177,63 @@ Task("Create-NuGet-Packages")
 Task("Sign-Binaries")
     .IsDependentOn("Create-NuGet-Packages")
     .WithCriteria<BuildParameters>(static (context, parameters) => parameters.ShouldSignPackages)
-    .Does<BuildParameters>(static (context, parameters) =>
+    .Does<BuildParameters>(static async (context, parameters) =>
 {
     // Get the files to sign.
     var files = context.GetFiles(string.Concat(parameters.Paths.Directories.NuGetRoot, "/", "*.nupkg"));
 
-    Parallel.ForEach(
-        files,
-        file => {
-        context.Information("Signing {0}...", file.FullPath);
+    var workload = await context.GitHubActions().Commands.AzurePrepareWorkloadIdentity(
+        parameters.CodeSigning.SignTenantId,
+        parameters.CodeSigning.SignClientId);
 
-        // Build the argument list.
-        var arguments = new ProcessArgumentBuilder()
-            .Append("code")
-            .Append("azure-key-vault")
-            .AppendQuoted(file.FullPath)
-            .AppendSwitchQuoted("--file-list", parameters.Paths.SignFilterPath.FullPath)
-            .AppendSwitchQuoted("--publisher-name", "Cake")
-            .AppendSwitchQuoted("--description", "Cake (C# Make) is a cross platform build automation system.")
-            .AppendSwitchQuoted("--description-url", "https://cakebuild.net")
-            .AppendSwitchQuoted("--azure-credential-type", "azure-cli")
-            .AppendSwitchQuotedSecret("--azure-key-vault-certificate", parameters.CodeSigning.SignKeyVaultCertificate)
-            .AppendSwitchQuotedSecret("--azure-key-vault-url", parameters.CodeSigning.SignKeyVaultUrl);
+    var signCommandSettings = new CommandSettings
+    {
+        ToolExecutableNames = parameters.SignCommandSettings.ToolExecutableNames,
+        ToolName = parameters.SignCommandSettings.ToolName,
+        ToolPath = parameters.SignCommandSettings.ToolPath,
+        EnvironmentVariables = new Dictionary<string, string>
+        {
+            { "AZURE_TENANT_ID", workload.TenantId },
+            { "AZURE_CLIENT_ID", workload.ClientId },
+            { "AZURE_FEDERATED_TOKEN_FILE", workload.FederatedTokenFile.FullPath }
+        }
+    };
 
-        context.Command(
-            parameters.SignCommandSettings,
-            arguments
-        );
+    try
+    {
+        Parallel.ForEach(
+            files,
+            file => {
+            context.Information("Signing {0}...", file.FullPath);
 
-        context.Information("Done signing {0}.", file.FullPath);
-    });
+            // Build the argument list.
+            var arguments = new ProcessArgumentBuilder()
+                .Append("code")
+                .Append("azure-key-vault")
+                .AppendQuoted(file.FullPath)
+                .AppendSwitchQuoted("--file-list", parameters.Paths.SignFilterPath.FullPath)
+                .AppendSwitchQuoted("--publisher-name", "Cake")
+                .AppendSwitchQuoted("--description", "Cake (C# Make) is a cross platform build automation system.")
+                .AppendSwitchQuoted("--description-url", "https://cakebuild.net")
+                .AppendSwitchQuoted("--azure-credential-type", "workload-identity")
+                .AppendSwitchQuotedSecret("--azure-key-vault-certificate", parameters.CodeSigning.SignKeyVaultCertificate)
+                .AppendSwitchQuotedSecret("--azure-key-vault-url", parameters.CodeSigning.SignKeyVaultUrl);
+
+            context.Command(
+                signCommandSettings,
+                arguments
+            );
+
+            context.Information("Done signing {0}.", file.FullPath);
+        });
+    }
+    finally
+    {
+        if (context.FileExists(workload.FederatedTokenFile))
+        {
+            context.DeleteFile(workload.FederatedTokenFile);
+        }
+    }
 });
 
 Task("Upload-AppVeyor-Artifacts")
