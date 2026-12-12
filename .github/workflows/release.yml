@@ -41,7 +41,7 @@ jobs:
           global-json-file: global.json
 
       - name: Build & Release Cake 
-        uses: cake-build/cake-action@v3.0.1
+        uses: cake-build/cake-action@v4.0.0
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CAKE_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
