@@ -23,7 +23,6 @@ public class BuildParameters
     public bool SkipGitVersion { get; }
     public bool SkipSigning { get; }
     public BuildCredentials GitHub { get; }
-    public TwitterCredentials Twitter { get; }
     public ReleaseNotes ReleaseNotes { get; }
     public BuildVersion Version { get; set; }
     public BuildPaths Paths { get; }
@@ -63,17 +62,6 @@ public class BuildParameters
 
 
     public bool ShouldSignPackages { get; }
-    public bool CanPostToTwitter
-    {
-        get
-        {
-            return !string.IsNullOrEmpty(Twitter.ConsumerKey) &&
-                !string.IsNullOrEmpty(Twitter.ConsumerSecret) &&
-                !string.IsNullOrEmpty(Twitter.AccessToken) &&
-                !string.IsNullOrEmpty(Twitter.AccessTokenSecret);
-        }
-    }
-
     public BuildParameters (ISetupContext context)
     {
         if (context == null)
@@ -93,7 +81,6 @@ public class BuildParameters
         IsPullRequest = buildSystem.AppVeyor.Environment.PullRequest.IsPullRequest || buildSystem.GitHubActions.Environment.PullRequest.IsPullRequest;
         IsTagged = IsBuildTagged(buildSystem);
         GitHub = BuildCredentials.GetGitHubCredentials(context);
-        Twitter = TwitterCredentials.GetTwitterCredentials(context);
         CodeSigning = CodeSigningCredentials.GetCodeSigningCredentials(context);
         ReleaseNotes = context.ParseReleaseNotes("./ReleaseNotes.md");
         IsPublishBuild = IsPublishing(context.TargetTask.Name);
