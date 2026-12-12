@@ -1,6 +1,3 @@
-// Install addins.
-#addin "nuget:https://api.nuget.org/v3/index.json?package=Cake.Twitter&version=6.0.0"
-
 // Install .NET Core Global tools.
 #tool "dotnet:https://api.nuget.org/v3/index.json?package=GitReleaseManager.Tool&version=0.20.0"
 
@@ -69,19 +66,6 @@ Setup<BuildParameters>(context =>
 Teardown<BuildParameters>((context, parameters) =>
 {
     Information("Starting Teardown...");
-
-    if (context.Successful)
-    {
-        if (parameters.ShouldPublish)
-        {
-            var message = $"Version {parameters.Version.SemVersion} of Cake has just been released, https://www.nuget.org/packages/Cake.Tool/{parameters.Version.SemVersion} 🎉";
-
-            if (parameters.CanPostToTwitter)
-            {
-                TwitterSendTweet(parameters.Twitter.ConsumerKey, parameters.Twitter.ConsumerSecret, parameters.Twitter.AccessToken, parameters.Twitter.AccessTokenSecret, message);
-            }
-        }
-    }
 
     Information("Finished running tasks.");
 });
