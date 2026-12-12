@@ -31,9 +31,12 @@ public record BuildVersion(
             }
 
             context.Information("Calculating Semantic Version");
+            context.InstallTool("dotnet:https://api.nuget.org/v3/index.json?package=GitVersion.Tool&version=7.0.1");
+
             if (!parameters.IsLocalBuild || parameters.IsPublishBuild || parameters.IsReleaseBuild || parameters.IsSolutionInfoBuild)
             {
                 context.GitVersion(new GitVersionSettings{
+                    MinToolVersion = 7,
                     UpdateAssemblyInfoFilePath = "./src/SolutionInfo.cs",
                     UpdateAssemblyInfo = true,
                     OutputType = GitVersionOutput.BuildServer,
@@ -54,6 +57,7 @@ public record BuildVersion(
 
             GitVersion assertedVersions = context.GitVersion(new GitVersionSettings
             {
+                MinToolVersion = 7,
                 OutputType = GitVersionOutput.Json,
                 EnvironmentVariables = {
                                             { "BUILD_SOURCEBRANCH", sourceBranch },

@@ -2,7 +2,6 @@
 #addin "nuget:https://api.nuget.org/v3/index.json?package=Cake.Twitter&version=6.0.0"
 
 // Install .NET Core Global tools.
-#tool "dotnet:https://api.nuget.org/v3/index.json?package=GitVersion.Tool&version=6.7.0"
 #tool "dotnet:https://api.nuget.org/v3/index.json?package=GitReleaseManager.Tool&version=0.20.0"
 
 
