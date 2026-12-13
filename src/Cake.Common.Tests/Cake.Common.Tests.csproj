@@ -2,7 +2,7 @@
   <PropertyGroup>
     <AssemblyName>Cake.Common.Tests</AssemblyName>
     <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
-    <IsCakeTestProject>true</IsCakeTestProject>
+    <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <!-- Import shared functionality -->
   <Import Project="..\Shared.msbuild" />
@@ -16,11 +16,13 @@
   </ItemGroup>
   <!-- Global packages -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="xunit.v3" />
-    <PackageReference Include="xunit.runner.visualstudio">
+    <PackageReference Include="Spectre.Verify.Extensions" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
+    <PackageReference Include="Verify.XunitV3" />
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <PackageReference Include="coverlet.MTP">
       <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
     </PackageReference>
     <PackageReference Include="NSubstitute" />
     <PackageReference Include="Castle.Core" />
@@ -47,5 +49,9 @@
     <EmbeddedResource Update="Properties\Resources2.resx">
       <Generator></Generator>
     </EmbeddedResource>
+  </ItemGroup>
+    
+  <ItemGroup>
+    <Folder Include="Expectations\" />
   </ItemGroup>
 </Project>

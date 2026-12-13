@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
@@ -9,131 +9,126 @@ using System.Threading.Tasks;
 using Cake.Core;
 using Cake.Core.Graph;
 using Cake.Core.Scripting;
-using ThreadingTask = System.Threading.Tasks.Task;
 
-namespace Cake.Cli {
+namespace Cake.Cli;
+
+/// <summary>
+/// The script host used for showing task descriptions.
+/// </summary>
+public sealed class TreeScriptHost : ScriptHost
+{
+    private const int _maxDepth = 0;
+    private const string _cross = "├─";
+    private const string _corner = "└─";
+    private const string _vertical = "│ ";
+    private readonly IConsole _console;
+
     /// <summary>
-    /// The script host used for showing task descriptions.
+    /// Initializes a new instance of the <see cref="TreeScriptHost"/> class.
     /// </summary>
-    public sealed class TreeScriptHost : ScriptHost {
-        private const int _maxDepth = 0;
-        private const string _cross = "├─";
-        private const string _corner = "└─";
-        private const string _vertical = "│ ";
-        private readonly IConsole _console;
+    /// <param name="engine">The engine.</param>
+    /// <param name="context">The context.</param>
+    /// <param name="console">The console.</param>
+    public TreeScriptHost(ICakeEngine engine, ICakeContext context, IConsole console)
+        : base(engine, context)
+    {
+        _console = console ?? throw new ArgumentNullException(nameof(console));
+    }
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="TreeScriptHost"/> class.
-        /// </summary>
-        /// <param name="engine">The engine.</param>
-        /// <param name="context">The context.</param>
-        /// <param name="console">The console.</param>
-        public TreeScriptHost(ICakeEngine engine, ICakeContext context, IConsole console)
-            : base(engine, context)
-            {
-            _console = console ?? throw new ArgumentNullException(nameof(console));
-        }
+    /// <inheritdoc/>
+    public override Task<CakeReport> RunTargetAsync(string target)
+    {
+        PrintTaskTree();
 
-        /// <inheritdoc/>
-        public override Task<CakeReport> RunTargetAsync(string target) {
-            PrintTaskTree();
-            return ThreadingTask.FromResult<CakeReport>(null);
-        }
+        return System.Threading.Tasks.Task.FromResult<CakeReport>(null);
+    }
 
-        /// <inheritdoc/>
-        public override Task<CakeReport> RunTargetsAsync(IEnumerable<string> targets) {
-            PrintTaskTree();
-            return ThreadingTask.FromResult<CakeReport>(null);
-        }
+    /// <inheritdoc/>
+    public override Task<CakeReport> RunTargetsAsync(IEnumerable<string> targets)
+    {
+        PrintTaskTree();
 
-        private void PrintTaskTree()
+        return System.Threading.Tasks.Task.FromResult<CakeReport>(null);
+    }
+
+    private void PrintTaskTree()
+    {
+        // Build the graph once: it holds both IsDependentOn and IsDependeeOf edges
+        var graph = CakeGraphBuilder.Build(Tasks);
+        var topLevelTasks = GetTopLevelTasks(graph);
+        _console.WriteLine();
+
+        foreach (ICakeTaskInfo task in topLevelTasks)
         {
-            // Build the full graph once (includes Dependencies + Dependees)
-            var graph = CakeGraphBuilder.Build(Tasks);
-            var topLevelTasks = GetTopLevelTasks(graph);
-
+            PrintTask(task, graph, string.Empty, false, 0);
             _console.WriteLine();
-
-            foreach (var task in topLevelTasks)
-            {
-                // root tasks start at depth 0, no branch characters yet
-                PrintTask(task, graph, string.Empty, isLast: false, depth: 0);
-                _console.WriteLine();
-            }
         }
+    }
 
-        private List<ICakeTaskInfo> GetTopLevelTasks(CakeGraph graph)
+    private List<ICakeTaskInfo> GetTopLevelTasks(CakeGraph graph)
+    {
+        // Display "Default" first, then alphabetical
+        return [.. Tasks.Where(task => !graph.Edges.Any(
+            edge => edge.Start.Equals(task.Name, StringComparison.OrdinalIgnoreCase)))
+            .OrderByDescending(task => task.Name.Equals("Default", StringComparison.OrdinalIgnoreCase))
+            .ThenBy(task => task.Name, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    private void PrintTask(ICakeTaskInfo task, CakeGraph graph, string indent, bool isLast, int depth)
+    {
+        // Builds ASCII graph
+        _console.Write(indent);
+        if (isLast)
         {
-            // Display "Default" first, then alphabetical
-            // Top-level = tasks that never appear as Start (no outgoing edges)
-            return Tasks
-                .Where(task => !graph.Edges.Any(
-                    edge => edge.Start.Equals(task.Name, StringComparison.OrdinalIgnoreCase)))
-                .OrderByDescending(task => task.Name.Equals("Default", StringComparison.OrdinalIgnoreCase))
-                .ThenBy(task => task.Name, StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            _console.Write(_corner);
+            indent += "   ";
+        }
+        else if (depth > 0)
+        {
+            _console.Write(_cross);
+            indent += _vertical;
         }
 
-        private void PrintTask(
-            ICakeTaskInfo task,
-            CakeGraph graph,
-            string indent,
-            bool isLast,
-            int depth)
-            {
-            // Builds ASCII graph
-            _console.Write(indent);
-            if (isLast) {
-                _console.Write(_corner);
-                indent += "   ";
-            } else if (depth > 0) {
-                _console.Write(_cross);
-                indent += _vertical;
-            }
+        PrintName(task, depth);
 
-            PrintName(task, depth);
-
-            if ((_maxDepth > 0) && (depth >= _maxDepth)) {
-                return;
-            }
-
-            // Children = all tasks that have an edge Start -> End = current task.
-            // This respects both IsDependentOn and IsDependeeOf,
-            // because CakeGraphBuilder already encoded both into the graph.
-            var childTasks = graph.Edges
-                .Where(edge => edge.End.Equals(task.Name, StringComparison.OrdinalIgnoreCase))
-                .Select(edge => Tasks.First(t =>
-                    t.Name.Equals(edge.Start, StringComparison.OrdinalIgnoreCase)))
-                .Distinct()
-                .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
-            for (var i = 0; i < childTasks.Count; i++)
-                {
-                var childTask = childTasks[i];
-                var childIsLast = i == childTasks.Count - 1;
-
-                PrintTask(childTask, graph, indent, childIsLast, depth + 1);
-            }
+        if ((_maxDepth > 0) && (depth >= _maxDepth))
+        {
+            return;
         }
 
-        private void PrintName(ICakeTaskInfo task, int depth) {
-            var originalColor = _console.ForegroundColor;
+        // Children are the tasks with an edge to this one, so dependees show as well as dependencies.
+        // First() is safe as CakeGraphBuilder has already validated graph is valid
+        List<ICakeTaskInfo> childTasks = [.. graph.Edges
+            .Where(edge => edge.End.Equals(task.Name, StringComparison.OrdinalIgnoreCase))
+            .Select(edge => Tasks.First(x => x.Name.Equals(edge.Start, StringComparison.OrdinalIgnoreCase)))
+            .Distinct()
+            .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)];
 
-            if (depth == 0)
-                {
-                _console.ForegroundColor = ConsoleColor.Cyan;
-            }
-            else if (task is CakeTask cakeTask &&
-                       (cakeTask.Actions.Any() || cakeTask.DelayedActions.Any()))
-                       {
-                _console.ForegroundColor = ConsoleColor.Green;
-            } else {
-                _console.ForegroundColor = ConsoleColor.Gray;
-            }
-
-            _console.WriteLine(task.Name);
-            _console.ForegroundColor = originalColor;
+        for (var i = 0; i < childTasks.Count; i++)
+        {
+            PrintTask(childTasks[i], graph, indent, i == (childTasks.Count - 1), depth + 1);
         }
+    }
+
+    private void PrintName(ICakeTaskInfo task, int depth)
+    {
+        var originalColor = _console.ForegroundColor;
+
+        if (depth == 0)
+        {
+            _console.ForegroundColor = ConsoleColor.Cyan;
+        }
+        else if (task is CakeTask cakeTask &&
+            (cakeTask.Actions.Any() || cakeTask.DelayedActions.Any()))
+        {
+            _console.ForegroundColor = ConsoleColor.Green;
+        }
+        else
+        {
+            _console.ForegroundColor = ConsoleColor.Gray;
+        }
+
+        _console.WriteLine(task.Name);
+        _console.ForegroundColor = originalColor;
     }
 }

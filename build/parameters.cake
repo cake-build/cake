@@ -19,10 +19,10 @@ public class BuildParameters
     public bool IsTagged { get; }
     public bool IsPublishBuild { get; }
     public bool IsReleaseBuild { get; }
+    public bool IsSolutionInfoBuild { get; }
     public bool SkipGitVersion { get; }
     public bool SkipSigning { get; }
     public BuildCredentials GitHub { get; }
-    public TwitterCredentials Twitter { get; }
     public ReleaseNotes ReleaseNotes { get; }
     public BuildVersion Version { get; set; }
     public BuildPaths Paths { get; }
@@ -30,6 +30,9 @@ public class BuildParameters
     public bool PublishingError { get; set; }
     public DotNetMSBuildSettings MSBuildSettings { get; }
     public CodeSigningCredentials CodeSigning { get; }
+    public CommandSettings SignCommandSettings { get; }
+    public string NuGetApiUser { get; }
+    public string NuGetApiKey { get; set; }
 
     public bool ShouldPublish
     {
@@ -59,17 +62,6 @@ public class BuildParameters
 
 
     public bool ShouldSignPackages { get; }
-    public bool CanPostToTwitter
-    {
-        get
-        {
-            return !string.IsNullOrEmpty(Twitter.ConsumerKey) &&
-                !string.IsNullOrEmpty(Twitter.ConsumerSecret) &&
-                !string.IsNullOrEmpty(Twitter.AccessToken) &&
-                !string.IsNullOrEmpty(Twitter.AccessTokenSecret);
-        }
-    }
-
     public BuildParameters (ISetupContext context)
     {
         if (context == null)
@@ -89,11 +81,11 @@ public class BuildParameters
         IsPullRequest = buildSystem.AppVeyor.Environment.PullRequest.IsPullRequest || buildSystem.GitHubActions.Environment.PullRequest.IsPullRequest;
         IsTagged = IsBuildTagged(buildSystem);
         GitHub = BuildCredentials.GetGitHubCredentials(context);
-        Twitter = TwitterCredentials.GetTwitterCredentials(context);
         CodeSigning = CodeSigningCredentials.GetCodeSigningCredentials(context);
         ReleaseNotes = context.ParseReleaseNotes("./ReleaseNotes.md");
         IsPublishBuild = IsPublishing(context.TargetTask.Name);
         IsReleaseBuild = IsReleasing(context.TargetTask.Name);
+        IsSolutionInfoBuild = StringComparer.OrdinalIgnoreCase.Equals("True", context.EnvironmentVariable("CAKE_SOLUTIONINFO_BUILD"));
         SkipSigning = StringComparer.OrdinalIgnoreCase.Equals("True", context.Argument("skipsigning", "False"));
         SkipGitVersion = StringComparer.OrdinalIgnoreCase.Equals("True", context.EnvironmentVariable("CAKE_SKIP_GITVERSION"));
         Version = BuildVersion.Calculate(context, this);
@@ -101,6 +93,11 @@ public class BuildParameters
         IsDevelopCakeBranch = StringComparer.OrdinalIgnoreCase.Equals("develop", buildSystem.AppVeyor.Environment.Repository.Branch) || StringComparer.OrdinalIgnoreCase.Equals("develop", Version.BranchName);
         IsMainCakeRepo = StringComparer.OrdinalIgnoreCase.Equals("cake-build/cake", buildSystem.AppVeyor.Environment.Repository.Name) || StringComparer.OrdinalIgnoreCase.Equals("cake-build", buildSystem.GitHubActions.Environment.Workflow.RepositoryOwner);
         Paths = BuildPaths.GetPaths(context, Configuration, Version.SemVersion);
+        SignCommandSettings = new CommandSettings{
+            ToolExecutableNames = new [] { "sign", "sign.exe" },
+            ToolName = "sign",
+            ToolPath = Paths.SignClientPath?.FullPath
+        };
         Packages = BuildPackages.GetPackages(
             Paths.Directories.NuGetRoot,
             Version.SemVersion,
@@ -142,6 +139,14 @@ public class BuildParameters
                                     context.EnvironmentVariable("SIGNING_TEST"),
                                     "True"
                                 );
+
+        var nugetApiUser = context.EnvironmentVariable("NUGET_USER");
+        if (string.IsNullOrWhiteSpace(nugetApiUser))
+        {
+            nugetApiUser = context.EnvironmentVariable("NUGET_USERNAME");
+        }
+        NuGetApiUser = nugetApiUser;
+        NuGetApiKey = context.EnvironmentVariable("NUGET_API_KEY");
     }
 
     private static bool IsBuildTagged(BuildSystem buildSystem)

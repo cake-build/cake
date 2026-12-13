@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
@@ -8,180 +8,208 @@ using Cake.Core.Tests.Fixtures;
 using Cake.Core.Tooling;
 using Xunit;
 
-namespace Cake.Core.Tests.Unit.Tooling
+namespace Cake.Core.Tests.Unit.Tooling;
+
+public sealed class ToolSettingsExtensionsTests
 {
-    public sealed class ToolSettingsExtensionsTests
+    [Fact]
+    public void Should_Call_WithToolSettings()
     {
-        [Fact]
-        public void Should_Call_WithToolSettings()
-        {
-            // Given
-            var fixture = new DummyToolFixture();
-            FilePath expect = "/temp/WithToolSettings.exe";
+        // Given
+        var fixture = new DummyToolFixture();
+        FilePath expect = "/temp/WithToolSettings.exe";
 
-            // When
-            fixture.Settings.WithToolSettings(settings => settings.ToolPath = expect);
+        // When
+        fixture.Settings.WithToolSettings(settings => settings.ToolPath = expect);
 
-            // Then
-            Assert.Equal(expect.FullPath, fixture.Settings.ToolPath.FullPath);
-        }
+        // Then
+        Assert.Equal(expect.FullPath, fixture.Settings.ToolPath.FullPath);
+    }
 
-        [Fact]
-        public void Should_Set_ToolPath()
-        {
-            // Given
-            var fixture = new DummyToolFixture();
-            FilePath expect = "/temp/WithToolSettings.exe";
+    [Fact]
+    public void Should_Default_MinToolVersion_To_Zero()
+    {
+        var fixture = new DummyToolFixture();
 
-            // When
-            fixture.Settings.WithToolPath(expect);
+        Assert.Equal(ToolVersion.Zero, fixture.Settings.MinToolVersion);
+    }
 
-            // Then
-            Assert.Equal(expect.FullPath, fixture.Settings.ToolPath.FullPath);
-        }
+    [Fact]
+    public void Should_Set_MinToolVersion()
+    {
+        var fixture = new DummyToolFixture();
 
-        [Fact]
-        public void Should_Set_Timeout()
-        {
-            // Given
-            var fixture = new DummyToolFixture();
-            var expect = TimeSpan.FromSeconds(42);
+        fixture.Settings.WithMinToolVersion(7);
 
-            // When
-            fixture.Settings.WithToolTimeout(expect);
+        Assert.Equal(new ToolVersion(7), fixture.Settings.MinToolVersion);
+    }
 
-            // Then
-            Assert.Equal(expect.TotalSeconds, fixture.Settings.ToolTimeout?.TotalSeconds);
-        }
+    [Fact]
+    public void Should_Coerce_Null_MinToolVersion_To_Zero()
+    {
+        var fixture = new DummyToolFixture();
+        fixture.Settings.MinToolVersion = 7;
 
-        [Fact]
-        public void Should_Set_WorkingDirectory()
-        {
-            // Given
-            var fixture = new DummyToolFixture();
-            DirectoryPath expect = "/temp/dir";
+        fixture.Settings.MinToolVersion = null;
 
-            // When
-            fixture.Settings.WithWorkingDirectory(expect);
+        Assert.Equal(ToolVersion.Zero, fixture.Settings.MinToolVersion);
+    }
 
-            // Then
-            Assert.Equal(expect.FullPath, fixture.Settings.WorkingDirectory.FullPath);
-        }
+    [Fact]
+    public void Should_Set_ToolPath()
+    {
+        // Given
+        var fixture = new DummyToolFixture();
+        FilePath expect = "/temp/WithToolSettings.exe";
 
-        [Fact]
-        public void Should_Set_NoWorkingDirectory()
-        {
-            // Given
-            var fixture = new DummyToolFixture();
+        // When
+        fixture.Settings.WithToolPath(expect);
 
-            // When
-            fixture.Settings.WithNoWorkingDirectory();
+        // Then
+        Assert.Equal(expect.FullPath, fixture.Settings.ToolPath.FullPath);
+    }
 
-            // Then
-            Assert.True(fixture.Settings.NoWorkingDirectory);
-        }
+    [Fact]
+    public void Should_Set_Timeout()
+    {
+        // Given
+        var fixture = new DummyToolFixture();
+        var expect = TimeSpan.FromSeconds(42);
 
-        [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Should_Set_NoWorkingDirectory_Arg(bool noWorkingDirectory)
-        {
-            // Given
-            var fixture = new DummyToolFixture();
+        // When
+        fixture.Settings.WithToolTimeout(expect);
 
-            // When
-            fixture.Settings.WithNoWorkingDirectory(noWorkingDirectory);
+        // Then
+        Assert.Equal(expect.TotalSeconds, fixture.Settings.ToolTimeout?.TotalSeconds);
+    }
 
-            // Then
-            Assert.Equal(noWorkingDirectory, fixture.Settings.NoWorkingDirectory);
-        }
+    [Fact]
+    public void Should_Set_WorkingDirectory()
+    {
+        // Given
+        var fixture = new DummyToolFixture();
+        DirectoryPath expect = "/temp/dir";
 
-        [Fact]
-        public void Should_Set_ArgumentCustomization()
-        {
-            // Given
-            var fixture = new DummyToolFixture();
-            Func<ProcessArgumentBuilder, ProcessArgumentBuilder> expect = _ => _;
+        // When
+        fixture.Settings.WithWorkingDirectory(expect);
 
-            // When
-            fixture.Settings.WithArgumentCustomization(expect);
+        // Then
+        Assert.Equal(expect.FullPath, fixture.Settings.WorkingDirectory.FullPath);
+    }
 
-            // Then
-            Assert.Same(expect, fixture.Settings.ArgumentCustomization);
-        }
+    [Fact]
+    public void Should_Set_NoWorkingDirectory()
+    {
+        // Given
+        var fixture = new DummyToolFixture();
 
-        [Fact]
-        public void Should_Set_EnvironmentVariable()
-        {
-            // Given
-            var fixture = new DummyToolFixture();
-            const string key = nameof(key);
-            const string value = nameof(value);
+        // When
+        fixture.Settings.WithNoWorkingDirectory();
 
-            // When
-            fixture.Settings.WithEnvironmentVariable(key, value);
+        // Then
+        Assert.True(fixture.Settings.NoWorkingDirectory);
+    }
 
-            // Then
-            Assert.Equal(value, fixture.Settings.EnvironmentVariables[key]);
-        }
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Should_Set_NoWorkingDirectory_Arg(bool noWorkingDirectory)
+    {
+        // Given
+        var fixture = new DummyToolFixture();
 
-        [Fact]
-        public void Should_Set_HandleExitCode()
-        {
-            // Given
-            var fixture = new DummyToolFixture();
-            Func<int, bool> expect = _ => false;
+        // When
+        fixture.Settings.WithNoWorkingDirectory(noWorkingDirectory);
 
-            // When
-            fixture.Settings.WithHandleExitCode(expect);
+        // Then
+        Assert.Equal(noWorkingDirectory, fixture.Settings.NoWorkingDirectory);
+    }
 
-            // Then
-            Assert.Same(expect, fixture.Settings.HandleExitCode);
-        }
+    [Fact]
+    public void Should_Set_ArgumentCustomization()
+    {
+        // Given
+        var fixture = new DummyToolFixture();
+        Func<ProcessArgumentBuilder, ProcessArgumentBuilder> expect = _ => _;
 
-        [Fact]
-        public void Should_Set_PostAction()
-        {
-            // Given
-            var fixture = new DummyToolFixture();
-            Action<IProcess> expect = _ => { };
+        // When
+        fixture.Settings.WithArgumentCustomization(expect);
 
-            // When
-            fixture.Settings.WithPostAction(expect);
+        // Then
+        Assert.Same(expect, fixture.Settings.ArgumentCustomization);
+    }
 
-            // Then
-            Assert.Same(expect, fixture.Settings.PostAction);
-        }
+    [Fact]
+    public void Should_Set_EnvironmentVariable()
+    {
+        // Given
+        var fixture = new DummyToolFixture();
+        const string key = nameof(key);
+        const string value = nameof(value);
 
-        [Fact]
-        public void Should_Set_SetupProcessSettings()
-        {
-            // Given
-            var fixture = new DummyToolFixture();
-            Action<ProcessSettings> expect = _ => { };
+        // When
+        fixture.Settings.WithEnvironmentVariable(key, value);
 
-            // When
-            fixture.Settings.WithSetupProcessSettings(expect);
+        // Then
+        Assert.Equal(value, fixture.Settings.EnvironmentVariables[key]);
+    }
 
-            // Then
-            Assert.Same(expect, fixture.Settings.SetupProcessSettings);
-        }
+    [Fact]
+    public void Should_Set_HandleExitCode()
+    {
+        // Given
+        var fixture = new DummyToolFixture();
+        Func<int, bool> expect = _ => false;
 
-        [Theory]
-        [InlineData(0)]
-        [InlineData(1)]
-        [InlineData(2)]
-        public void Should_Set_ReturnTrueForExpectedExitCode(int expectedExitCode)
-        {
-            // Given
-            var fixture = new DummyToolFixture();
-            fixture.Settings.WithExpectedExitCode(expectedExitCode);
+        // When
+        fixture.Settings.WithHandleExitCode(expect);
 
-            // When
-            var result = fixture.Settings.HandleExitCode(expectedExitCode);
+        // Then
+        Assert.Same(expect, fixture.Settings.HandleExitCode);
+    }
 
-            // Then
-            Assert.True(result);
-        }
+    [Fact]
+    public void Should_Set_PostAction()
+    {
+        // Given
+        var fixture = new DummyToolFixture();
+        Action<IProcess> expect = _ => { };
+
+        // When
+        fixture.Settings.WithPostAction(expect);
+
+        // Then
+        Assert.Same(expect, fixture.Settings.PostAction);
+    }
+
+    [Fact]
+    public void Should_Set_SetupProcessSettings()
+    {
+        // Given
+        var fixture = new DummyToolFixture();
+        Action<ProcessSettings> expect = _ => { };
+
+        // When
+        fixture.Settings.WithSetupProcessSettings(expect);
+
+        // Then
+        Assert.Same(expect, fixture.Settings.SetupProcessSettings);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Should_Set_ReturnTrueForExpectedExitCode(int expectedExitCode)
+    {
+        // Given
+        var fixture = new DummyToolFixture();
+        fixture.Settings.WithExpectedExitCode(expectedExitCode);
+
+        // When
+        var result = fixture.Settings.HandleExitCode(expectedExitCode);
+
+        // Then
+        Assert.True(result);
     }
 }

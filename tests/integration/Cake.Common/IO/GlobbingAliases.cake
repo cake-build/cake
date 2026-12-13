@@ -87,6 +87,67 @@ Task("Cake.Common.IO.GlobbingAliases.GetPaths.Wildcard")
     paths.AssertPaths(foobaa, foobao, foobau, foobar, foobaz, foobax);
 });
 
+Task("Cake.Common.IO.GlobbingAliases.GetFileSystemInfo")
+    .Does(context =>
+{
+    // Given
+    var root = EnsureDirectoryExist($"{Paths.Temp}/Cake.Common.IO.GlobbingAliases/filesysteminfo");
+    var file = EnsureFileExist(root.CombineWithFilePath("file.txt"));
+    var directory = EnsureDirectoryExist(root.Combine("directory"));
+
+    // When
+    var fileInfo = Context.FileSystem.GetFileSystemInfo(file);
+    var directoryInfo = Context.FileSystem.GetFileSystemInfo(directory);
+    var missingInfo = Context.FileSystem.GetFileSystemInfo(root.CombineWithFilePath("missing.txt"));
+    var fileStringInfo = Context.FileSystem.GetFileSystemInfo(file.FullPath);
+    var directoryStringInfo = Context.FileSystem.GetFileSystemInfo(directory.FullPath);
+    var missingStringInfo = Context.FileSystem.GetFileSystemInfo($"{root}/missing.txt");
+
+    // Then
+    Assert.True(fileInfo is IFile);
+    Assert.True(directoryInfo is IDirectory);
+    Assert.True(missingInfo is IFile);
+    Assert.False(missingInfo.Exists);
+    Assert.True(fileStringInfo is IFile);
+    Assert.True(fileStringInfo.Exists);
+    Assert.True(directoryStringInfo is IDirectory);
+    Assert.True(missingStringInfo is IFile);
+    Assert.False(missingStringInfo.Exists);
+});
+
+Task("Cake.Common.IO.GlobbingAliases.GetFileSystemInfos.Directory")
+    .Does(context =>
+{
+    // Given
+    var root = EnsureDirectoryExist($"{Paths.Temp}/Cake.Common.IO.GlobbingAliases/filesysteminfos");
+    EnsureFileExist(root.CombineWithFilePath("file.txt"));
+    EnsureDirectoryExist(root.Combine("directory"));
+    var directory = Context.FileSystem.GetDirectory(root);
+
+    // When
+    var entries = directory.GetFileSystemInfos("*", SearchScope.Current).ToList();
+
+    // Then
+    Assert.Equal(2, entries.Count);
+});
+
+Task("Cake.Common.IO.GlobbingAliases.GetFileSystemInfos.Globber")
+    .Does(context =>
+{
+    // Given
+    var root = EnsureDirectoryExist($"{Paths.Temp}/Cake.Common.IO.GlobbingAliases/filesysteminfos-globber");
+    EnsureFileExist(root.CombineWithFilePath("file.txt"));
+    EnsureDirectoryExist(root.Combine("directory"));
+
+    // When
+    var globberEntries = Context.Globber.GetFileSystemInfos(Context.FileSystem, $"{root}/*").ToList();
+    var aliasEntries = GetFileSystemInfos($"{root}/*").ToList();
+
+    // Then
+    Assert.Equal(2, globberEntries.Count);
+    Assert.Equal(2, aliasEntries.Count);
+});
+
 Task("Cake.Common.IO.GlobbingAliases.GetFiles.RecursiveWildcard")
     .Does(context =>
 {
@@ -291,6 +352,54 @@ Task("Cake.Common.IO.GlobbingAliases.GetPaths.BraceExpansion")
     paths.AssertPaths(foobaa, foobau, foobar, foobax);
 });
 
+Task("Cake.Common.IO.GlobbingAliases.GetFiles.BraceExpansionOnlySegment")
+    .Does(() =>
+{
+    // Given (GitHub issue #2666: GetFiles with glob curly braces as only path segment)
+    var root = EnsureDirectoryExist($"{Paths.Temp}/Cake.Common.IO.GlobbingAliases/braceexpansiononlysegment");
+    var packageJson = EnsureFileExist(root.CombineWithFilePath("package.json"));
+    var packageLock = EnsureFileExist(root.CombineWithFilePath("package-lock.json"));
+    var tsconfig = EnsureFileExist(root.CombineWithFilePath("tsconfig.json"));
+
+    // When
+    var files = GetFiles($"{root}/{{package.json,package-lock.json,tsconfig.json}}");
+
+    // Then
+    files.AssertFiles(packageJson, packageLock, tsconfig);
+});
+
+Task("Cake.Common.IO.GlobbingAliases.GetDirectories.BraceExpansionOnlySegment")
+    .Does(() =>
+{
+    // Given (GitHub issue #2666: GetDirectories with glob curly braces as only path segment)
+    var root = EnsureDirectoryExist($"{Paths.Temp}/Cake.Common.IO.GlobbingAliases/braceexpansiononlysegment");
+    var dir1 = EnsureDirectoryExist(root.Combine("config"));
+    var dir2 = EnsureDirectoryExist(root.Combine("src"));
+    var dir3 = EnsureDirectoryExist(root.Combine("tools"));
+
+    // When
+    var directories = GetDirectories($"{root}/{{config,src}}");
+
+    // Then
+    directories.AssertDirectories(dir1, dir2);
+});
+
+Task("Cake.Common.IO.GlobbingAliases.GetPaths.BraceExpansionOnlySegment")
+    .Does(() =>
+{
+    // Given (GitHub issue #2666: GetPaths with glob curly braces as only path segment)
+    var root = EnsureDirectoryExist($"{Paths.Temp}/Cake.Common.IO.GlobbingAliases/braceexpansiononlysegment");
+    var readme = EnsureFileExist(root.CombineWithFilePath("README.md"));
+    var license = EnsureFileExist(root.CombineWithFilePath("LICENSE"));
+    var docs = EnsureDirectoryExist(root.Combine("docs"));
+
+    // When
+    var paths = GetPaths($"{root}/{{README.md,LICENSE,docs}}");
+
+    // Then
+    paths.AssertPaths(readme, license, docs);
+});
+
 Task("Cake.Common.IO.GlobbingAliases.GetFiles.BraceExpansionNegation")
     .Does(() =>
 {
@@ -348,6 +457,9 @@ Task("Cake.Common.IO.GlobbingAliases")
     .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetFiles.Wildcard")
     .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetDirectories.Wildcard")
     .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetPaths.Wildcard")
+    .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetFileSystemInfo")
+    .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetFileSystemInfos.Directory")
+    .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetFileSystemInfos.Globber")
     .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetFiles.RecursiveWildcard")
     .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetDirectories.RecursiveWildcard")
     .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetPaths.RecursiveWildcard")
@@ -360,6 +472,9 @@ Task("Cake.Common.IO.GlobbingAliases")
     .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetFiles.BraceExpansion")
     .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetDirectories.BraceExpansion")
     .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetPaths.BraceExpansion")
+    .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetFiles.BraceExpansionOnlySegment")
+    .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetDirectories.BraceExpansionOnlySegment")
+    .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetPaths.BraceExpansionOnlySegment")
     .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetFiles.BraceExpansionNegation")
     .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetDirectories.BraceExpansionNegation")
     .IsDependentOn("Cake.Common.IO.GlobbingAliases.GetPaths.BraceExpansionNegation");

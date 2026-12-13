@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using VerifyTests.DiffPlex;
 
 namespace Cake.Cli.Tests;
 
@@ -14,7 +13,7 @@ public static class VerifyConfig
     [ModuleInitializer]
     public static void Init()
     {
+        VerifierSettings.UseTextDiffFormat(DiffEngine.TextDiffFormat.Compact);
         DerivePathInfo(Expectations.Initialize);
-        VerifyDiffPlex.Initialize(OutputType.Compact);
     }
 }

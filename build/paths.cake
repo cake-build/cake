@@ -39,13 +39,20 @@ public record BuildPaths(
             nugetRoot,
             integrationTestsBinTool);
 
-        var signClientPath = context.Tools.Resolve("sign.exe")
-                                ?? context.Tools.Resolve("sign")
-                                ?? (
-                                    context.IsRunningOnWindows()
-                                        ? throw new Exception("Failed to locate sign tool")
-                                        : null
-                                    );
+        FilePath signClientPath = null;
+        if (context.IsRunningOnWindows() && context.GitHubActions().IsRunningOnGitHubActions)
+        {
+            signClientPath = context.Tools.Resolve("sign.exe");
+
+            if (signClientPath == null)
+            {
+                context.Information("Installing sign tool...");
+                context.InstallTool("dotnet:https://api.nuget.org/v3/index.json?package=sign&version=0.9.1-beta.26608.1&prerelease");
+
+                signClientPath = context.Tools.Resolve("sign.exe")
+                                    ?? throw new Exception("Failed to locate sign tool");
+            }
+        }
 
         var signFilterPath = context.MakeAbsolute(context.File("./build/signclient.filter"));
 
