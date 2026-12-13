@@ -20,20 +20,12 @@ Setup<BuildParameters>(context =>
         context.Log.Verbosity = Verbosity.Diagnostic;
     }
 
-    Information("Building version {0} of Cake ({1}, {2}) using version {3} of Cake.\r\n\t(IsTagged: {4}, IsMainCakeRepo: {5}, IsMainCakeBranch: {6}, IsDevelopCakeBranch: {7})\r\n\t(ShouldPublish: {8}, ShouldPublishToAzureDevOps: {9}, ShouldSignPackages: {10}, IsPullRequest: {11})",
-        parameters.Version.SemVersion,
-        parameters.Configuration,
-        parameters.Target,
-        parameters.Version.CakeVersion,
-        parameters.IsTagged,
-        parameters.IsMainCakeRepo,
-        parameters.IsMainCakeBranch,
-        parameters.IsDevelopCakeBranch,
-        parameters.ShouldPublish,
-        parameters.ShouldPublishToAzureDevOps,
-        parameters.ShouldSignPackages,
-        parameters.IsPullRequest
-        );
+    Information(
+        $"""
+        Building version {parameters.Version.SemVersion} of Cake ({parameters.Configuration}, {parameters.Target}) using version {parameters.Version.CakeVersion} of Cake.
+        	(IsTagged: {parameters.IsTagged}, IsMainCakeRepo: {parameters.IsMainCakeRepo}, IsMainCakeBranch: {parameters.IsMainCakeBranch}, IsDevelopCakeBranch: {parameters.IsDevelopCakeBranch})
+        	(ShouldPublish: {parameters.ShouldPublish}, ShouldPublishToAzureDevOps: {parameters.ShouldPublishToAzureDevOps}, ShouldSignPackages: {parameters.ShouldSignPackages}, IsPullRequest: {parameters.IsPullRequest})
+        """);
 
 
     if (parameters.ShouldSignPackages)
@@ -75,6 +67,7 @@ Teardown<BuildParameters>((context, parameters) =>
 //////////////////////////////////////////////////////////////////////
 
 Task("Update-Portable-Rid-Graph")
+    .WithCriteria<BuildParameters>(static (_, parameters) => !parameters.ShouldPublish, "Skip RID graph update when publishing")
     .Does(static context => UpdatePortableRidGraph(context));
 
 Task("Clean")
@@ -115,6 +108,7 @@ Task("Build")
 
 Task("Run-Unit-Tests")
     .IsDependentOn("Build")
+    .WithCriteria<BuildParameters>(static (_, parameters) => !parameters.ShouldPublish, "Skip unit tests when publishing")
     .DoesForEach<BuildParameters, FilePath>(
         () => GetFiles("./src/**/*.Tests.csproj"),
         (parameters, project, context) =>
