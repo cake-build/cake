@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System;
 using System.Collections.Generic;
 using Cake.Core.IO;
 
@@ -36,6 +37,12 @@ namespace Cake.Common.Tools.DotNet.Publish;
 /// <code>
 /// DotNetPublish("./src/hwapp/hwapp.csproj", new DotNetPublishSettings()
 ///     .WithContainerRegistry("localhost:5000", "cake-it/hwapp", "test"));
+/// </code>
+/// <para>Reproducible archive.</para>
+/// <code>
+/// DotNetPublish("./src/hwapp/hwapp.csproj", new DotNetPublishSettings()
+///     .WithContainerSourceDateEpoch(DateTimeOffset.Parse("2026-01-01T00:00:00Z"))
+///     .WithContainerArchive("./artifacts/hwapp.tar.gz"));
 /// </code>
 /// </example>
 public sealed record DotNetPublishContainerSettings
@@ -135,6 +142,18 @@ public sealed record DotNetPublishContainerSettings
     /// Requires .NET 11 SDK or newer.
     /// </remarks>
     public bool? PushNoCache { get; init; }
+
+    /// <summary>
+    /// Gets the timestamp used for reproducible container images, i.e. as the image creation time instead of the current time.
+    /// Passed as the <c>SOURCE_DATE_EPOCH</c> MSBuild property in whole seconds since the Unix epoch,
+    /// and can't be before <c>1970-01-01T00:00:00Z</c>.
+    /// </summary>
+    /// <remarks>
+    /// Requires .NET 11 SDK or newer.
+    /// Use <see cref="DotNetPublishSettingsExtensions.WithContainerSourceDateEpoch(DotNetPublishSettings, DateTimeOffset?)"/>
+    /// to set it to a stable timestamp, which defaults to the current UTC time.
+    /// </remarks>
+    public DateTimeOffset? SourceDateEpoch { get; init; }
 
     /// <summary>
     /// Gets the target operating system, passed as <c>--os</c>.

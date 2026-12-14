@@ -399,6 +399,101 @@ public sealed class DotNetPublishSettingsExtensionsTests
         }
     }
 
+    public sealed class TheWithContainerSourceDateEpochMethod
+    {
+        [Fact]
+        public void Should_Throw_If_Settings_Are_Null()
+        {
+            // Given, When
+            var result = Record.Exception(() => DotNetPublishSettingsExtensions.WithContainerSourceDateEpoch(null));
+
+            // Then
+            AssertEx.IsArgumentNullException(result, "settings");
+        }
+
+        [Fact]
+        public void Should_Throw_If_Source_Date_Epoch_Is_Before_Unix_Epoch()
+        {
+            // Given
+            var settings = new DotNetPublishSettings();
+
+            // When
+            var result = Record.Exception(() => settings.WithContainerSourceDateEpoch(DateTimeOffset.UnixEpoch.AddSeconds(-1)));
+
+            // Then
+            Assert.IsType<ArgumentOutOfRangeException>(result);
+            Assert.Equal("sourceDateEpoch", ((ArgumentOutOfRangeException)result).ParamName);
+        }
+
+        [Fact]
+        public void Should_Set_Source_Date_Epoch_Truncated_To_Seconds_And_Keep_Other_Settings()
+        {
+            // Given
+            var settings = new DotNetPublishSettings
+            {
+                Container = new DotNetPublishContainerSettings
+                {
+                    Registry = "ghcr.io",
+                    Repository = "devlead/cake-sdk"
+                }
+            };
+
+            // When
+            settings.WithContainerSourceDateEpoch(new DateTimeOffset(2026, 1, 1, 1, 0, 0, 999, TimeSpan.FromHours(1)));
+
+            // Then
+            Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1767225600), settings.Container.SourceDateEpoch);
+            Assert.Equal(TimeSpan.Zero, settings.Container.SourceDateEpoch.Value.Offset);
+            Assert.Equal("ghcr.io", settings.Container.Registry);
+            Assert.Equal("devlead/cake-sdk", settings.Container.Repository);
+        }
+
+        [Fact]
+        public void Should_Default_To_Current_Utc_Time_Truncated_To_Seconds()
+        {
+            // Given
+            var settings = new DotNetPublishSettings();
+            var before = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+
+            // When
+            settings.WithContainerSourceDateEpoch();
+
+            // Then
+            var after = DateTimeOffset.UtcNow;
+            var sourceDateEpoch = Assert.NotNull(settings.Container.SourceDateEpoch);
+            Assert.InRange(sourceDateEpoch, before, after);
+            Assert.Equal(0, sourceDateEpoch.Millisecond);
+            Assert.Equal(TimeSpan.Zero, sourceDateEpoch.Offset);
+        }
+
+        [Fact]
+        public void Should_Keep_Source_Date_Epoch_When_Other_Container_Settings_Change()
+        {
+            // Given
+            var settings = new DotNetPublishSettings().WithContainerSourceDateEpoch();
+            var expected = settings.Container.SourceDateEpoch;
+
+            // When
+            settings.WithContainerBaseImage("mcr.microsoft.com/dotnet/sdk:11.0-resolute-aot");
+
+            // Then
+            Assert.Equal(expected, settings.Container.SourceDateEpoch);
+        }
+
+        [Fact]
+        public void Should_Return_The_Same_Settings()
+        {
+            // Given
+            var settings = new DotNetPublishSettings();
+
+            // When
+            var result = settings.WithContainerSourceDateEpoch();
+
+            // Then
+            Assert.Same(settings, result);
+        }
+    }
+
     public sealed class TheContainerValueTypes
     {
         [Theory]
