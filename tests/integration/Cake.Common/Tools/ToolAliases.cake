@@ -7,7 +7,7 @@
 //////////////////////////////////////////////////////////////////////////////
 
 const string NuGetToolUri = "nuget:?package=xunit.runner.console&version=2.9.3";
-const string DotNetToolUri = "dotnet:?package=GitVersion.Tool&version=6.6.0";
+const string DotNetToolUri = "dotnet:?package=GitVersion.Tool&version=7.0.1";
 
 void RunInstallToolScript(string name, string script)
 {

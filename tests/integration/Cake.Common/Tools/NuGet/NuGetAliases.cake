@@ -1,4 +1,4 @@
-#tool "nuget:https://api.nuget.org/v3/index.json?package=NuGet.CommandLine&version=5.9.1"
+#tool "nuget:https://api.nuget.org/v3/index.json?package=NuGet.CommandLine&version=8.0.1"
 #load "./../../../utilities/xunit.cake"
 #load "./../../../utilities/paths.cake"
 
