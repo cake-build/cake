@@ -127,6 +127,15 @@ public sealed class MSBuildSettings : ToolSettings
     public bool? NodeReuse { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether MSBuild builds projects in parallel on multiple threads in one process,
+    /// instead of multiple processes. The maximum number of threads is determined by <see cref="MaxCpuCount"/>.
+    /// </summary>
+    /// <remarks>
+    /// EXPERIMENTAL, requires MSBuild 18 (Visual Studio 2026) or newer.
+    /// </remarks>
+    public bool? Multithreaded { get; set; }
+
+    /// <summary>
     /// Gets or sets whether or not detailed summary is created.
     /// Shows detailed information at the end of the build
     /// about the configurations built and how they were

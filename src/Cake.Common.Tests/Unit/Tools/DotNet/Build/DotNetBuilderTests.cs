@@ -5,6 +5,7 @@
 using Cake.Common.Tests.Fixtures.Tools.DotNet.Build;
 using Cake.Common.Tools.DotNet;
 using Cake.Common.Tools.DotNet.Build;
+using Cake.Common.Tools.DotNet.MSBuild;
 using Cake.Testing;
 
 namespace Cake.Common.Tests.Unit.Tools.DotNet.Build;
@@ -171,6 +172,23 @@ public sealed class DotNetBuilderTests
 
             // Then
             Assert.Equal("--diagnostics build \"./src/*\"", result.Args);
+        }
+
+        [Fact]
+        public void Should_Add_Multithreaded_MSBuild_Arguments()
+        {
+            // Given
+            var fixture = new DotNetBuilderFixture();
+            fixture.Project = "./src/*";
+            fixture.Settings.MSBuildSettings = new DotNetMSBuildSettings()
+                .SetMaxCpuCount(0)
+                .SetMultithreaded();
+
+            // When
+            var result = fixture.Run();
+
+            // Then
+            Assert.Equal("build \"./src/*\" /maxcpucount /multiThreaded:true", result.Args);
         }
     }
 }

@@ -248,6 +248,12 @@ public static class MSBuildArgumentBuilderExtensions
             msBuilder.Append(string.Concat("/nodeReuse:", settings.NodeReuse.Value ? "true" : "false"));
         }
 
+        // Build projects on multiple threads in one process?
+        if (settings.Multithreaded.HasValue)
+        {
+            msBuilder.Append(string.Concat("/multiThreaded:", settings.Multithreaded.Value ? "true" : "false"));
+        }
+
         builder.AppendRange(
             invokeArgumentCustomization
                 ? settings.ArgumentCustomization?.Invoke(msBuilder) ?? msBuilder

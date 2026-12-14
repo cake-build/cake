@@ -22,6 +22,7 @@ public class BuildParameters
     public bool IsSolutionInfoBuild { get; }
     public bool SkipGitVersion { get; }
     public bool SkipSigning { get; }
+    public bool MSBuildMultithreaded { get; }
     public BuildCredentials GitHub { get; }
     public ReleaseNotes ReleaseNotes { get; }
     public BuildVersion Version { get; set; }
@@ -87,6 +88,7 @@ public class BuildParameters
         IsReleaseBuild = IsReleasing(context.TargetTask.Name);
         IsSolutionInfoBuild = StringComparer.OrdinalIgnoreCase.Equals("True", context.EnvironmentVariable("CAKE_SOLUTIONINFO_BUILD"));
         SkipSigning = StringComparer.OrdinalIgnoreCase.Equals("True", context.Argument("skipsigning", "False"));
+        MSBuildMultithreaded = context.Argument("msbuild-multithreaded", true);
         SkipGitVersion = StringComparer.OrdinalIgnoreCase.Equals("True", context.EnvironmentVariable("CAKE_SKIP_GITVERSION"));
         Version = BuildVersion.Calculate(context, this);
         IsMainCakeBranch = StringComparer.OrdinalIgnoreCase.Equals("main", buildSystem.AppVeyor.Environment.Repository.Branch) || StringComparer.OrdinalIgnoreCase.Equals("main", Version.BranchName);
@@ -130,6 +132,14 @@ public class BuildParameters
         if (!IsLocalBuild)
         {
             MSBuildSettings.WithProperty("TemplateVersion", Version.SemVersion);
+        }
+
+        if (MSBuildMultithreaded)
+        {
+            // EXPERIMENTAL MSBuild 18 multi-threaded mode, on by default, disable via --msbuild-multithreaded=false
+            // TODO: Replace ArgumentCustomization with .SetMultithreaded() once the Cake tool used to build is updated
+            MSBuildSettings.SetMaxCpuCount(0);
+            MSBuildSettings.ArgumentCustomization = args => args.Append("/multiThreaded:true");
         }
 
 

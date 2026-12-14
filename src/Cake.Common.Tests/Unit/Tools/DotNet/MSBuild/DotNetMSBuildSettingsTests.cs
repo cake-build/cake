@@ -496,4 +496,17 @@ public sealed class DotNetMSBuildSettingsTests
             Assert.Null(settings.NodeReuse);
         }
     }
+
+    public sealed class TheMultithreadedProperty
+    {
+        [Fact]
+        public void Should_Be_Null_By_Default()
+        {
+            // Given
+            var settings = new DotNetMSBuildSettings();
+
+            // Then
+            Assert.Null(settings.Multithreaded);
+        }
+    }
 }

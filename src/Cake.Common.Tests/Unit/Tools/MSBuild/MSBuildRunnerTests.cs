@@ -1084,6 +1084,22 @@ public sealed class MSBuildRunnerTests
                          "\"C:/Working/src/Solution.sln\"", result.Args);
         }
 
+        [Theory]
+        [InlineData(true, "/v:normal /mt:true /target:Build \"C:/Working/src/Solution.sln\"")]
+        [InlineData(false, "/v:normal /mt:false /target:Build \"C:/Working/src/Solution.sln\"")]
+        public void Should_Use_Multithreaded_If_Specified(bool multithreaded, string expected)
+        {
+            // Given
+            var fixture = new MSBuildRunnerFixture(false, PlatformFamily.Windows);
+            fixture.Settings.Multithreaded = multithreaded;
+
+            // When
+            var result = fixture.Run();
+
+            // Then
+            Assert.Equal(expected, result.Args);
+        }
+
         [Fact]
         public void Should_Use_Detailed_Summary_If_Specified()
         {
