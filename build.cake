@@ -26,6 +26,7 @@ Setup<BuildParameters>(context =>
         Building version {parameters.Version.SemVersion} of Cake ({parameters.Configuration}, {parameters.Target}) using version {parameters.Version.CakeVersion} of Cake.
         	(IsTagged: {parameters.IsTagged}, IsMainCakeRepo: {parameters.IsMainCakeRepo}, IsMainCakeBranch: {parameters.IsMainCakeBranch}, IsDevelopCakeBranch: {parameters.IsDevelopCakeBranch})
         	(ShouldPublish: {parameters.ShouldPublish}, ShouldPublishToAzureDevOps: {parameters.ShouldPublishToAzureDevOps}, ShouldSignPackages: {parameters.ShouldSignPackages}, IsPullRequest: {parameters.IsPullRequest})
+        	(MSBuildMultithreaded: {parameters.MSBuildMultithreaded})
         """);
 
 

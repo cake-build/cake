@@ -741,6 +741,60 @@ public sealed class DotNetMSBuildSettingsExtensionsTests
         }
     }
 
+    public sealed class TheSetMultithreadedMethod
+    {
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Should_Set_Multithreaded(bool multithreaded)
+        {
+            // Given
+            var settings = new DotNetMSBuildSettings();
+
+            // When
+            settings.SetMultithreaded(multithreaded);
+
+            // Then
+            Assert.Equal(multithreaded, settings.Multithreaded);
+        }
+
+        [Fact]
+        public void Should_Enable_Multithreaded_By_Default()
+        {
+            // Given
+            var settings = new DotNetMSBuildSettings();
+
+            // When
+            settings.SetMultithreaded();
+
+            // Then
+            Assert.True(settings.Multithreaded);
+        }
+
+        [Fact]
+        public void Should_Throw_If_Settings_Are_Null()
+        {
+            // Given, When
+            var result = Record.Exception(() => DotNetMSBuildSettingsExtensions.SetMultithreaded(null));
+
+            // Then
+            AssertEx.IsArgumentNullException(result, "settings");
+        }
+
+        [Fact]
+        public void Should_Return_The_Same_Configuration()
+        {
+            // Given
+            var settings = new DotNetMSBuildSettings();
+
+            // When
+            var result = settings.SetMultithreaded();
+
+            // Then
+            Assert.Equal(settings, result);
+        }
+    }
+
     public sealed class TheSetConfigurationMethod
     {
         private const string Configuration = "TheConfiguration";

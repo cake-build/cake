@@ -939,6 +939,37 @@ public sealed class DotNetMSBuildBuilderTests
             // Then
             Assert.Equal("msbuild /nodeReuse:true", result.Args);
         }
+
+        [Theory]
+        [InlineData(true, "msbuild /multiThreaded:true")]
+        [InlineData(false, "msbuild /multiThreaded:false")]
+        public void Should_Use_Multithreaded_If_Specified(bool multithreaded, string expected)
+        {
+            // Given
+            var fixture = new DotNetMSBuildBuilderFixture();
+            fixture.Settings.Multithreaded = multithreaded;
+
+            // When
+            var result = fixture.Run();
+
+            // Then
+            Assert.Equal(expected, result.Args);
+        }
+
+        [Fact]
+        public void Should_Use_Multithreaded_With_Max_Cpu_Count()
+        {
+            // Given
+            var fixture = new DotNetMSBuildBuilderFixture();
+            fixture.Settings.MaxCpuCount = 0;
+            fixture.Settings.Multithreaded = true;
+
+            // When
+            var result = fixture.Run();
+
+            // Then
+            Assert.Equal("msbuild /maxcpucount /multiThreaded:true", result.Args);
+        }
     }
 
     public class TheConsoleLoggerSettingsProperty

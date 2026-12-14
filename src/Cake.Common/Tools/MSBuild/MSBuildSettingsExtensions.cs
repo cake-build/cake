@@ -287,6 +287,30 @@ public static class MSBuildSettingsExtensions
     }
 
     /// <summary>
+    /// Sets whether MSBuild builds projects in parallel on multiple threads in one process, instead of multiple processes.
+    /// The maximum number of threads is determined by the maximum CPU count.
+    /// </summary>
+    /// <param name="settings">The settings.</param>
+    /// <param name="multithreaded"><c>true</c> if multi-threaded mode should be enabled; otherwise <c>false</c>.</param>
+    /// <returns>The same <see cref="MSBuildSettings"/> instance so that multiple calls can be chained.</returns>
+    /// <remarks>
+    /// EXPERIMENTAL, requires MSBuild 18 (Visual Studio 2026) or newer.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// MSBuild("./src/Cake.slnx", new MSBuildSettings()
+    ///     .SetMaxCpuCount(0)
+    ///     .SetMultithreaded());
+    /// </code>
+    /// </example>
+    public static MSBuildSettings SetMultithreaded(this MSBuildSettings settings, bool multithreaded = true)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        settings.Multithreaded = multithreaded;
+        return settings;
+    }
+
+    /// <summary>
     /// Sets whether or not detailed summary should be enabled.
     /// </summary>
     /// <param name="settings">The settings.</param>

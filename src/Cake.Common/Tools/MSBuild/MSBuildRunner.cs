@@ -109,6 +109,11 @@ public sealed class MSBuildRunner : Tool<MSBuildSettings>
             builder.Append(string.Concat("/nr:", settings.NodeReuse.Value ? "true" : "false"));
         }
 
+        if (settings.Multithreaded != null)
+        {
+            builder.Append(string.Concat("/mt:", settings.Multithreaded.Value ? "true" : "false"));
+        }
+
         // Got a specific configuration in mind?
         if (!string.IsNullOrWhiteSpace(settings.Configuration))
         {

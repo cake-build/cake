@@ -113,6 +113,19 @@ public sealed class MSBuildSettingsTests
         }
     }
 
+    public sealed class TheMultithreadedProperty
+    {
+        [Fact]
+        public void Should_Be_Null_By_Default()
+        {
+            // Given
+            var settings = new MSBuildSettings();
+
+            // Then
+            Assert.Null(settings.Multithreaded);
+        }
+    }
+
     public sealed class TheDetailedSummaryProperty
     {
         [Fact]

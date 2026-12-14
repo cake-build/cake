@@ -243,6 +243,15 @@ public class DotNetMSBuildSettings : DotNetSettings
     public bool? NodeReuse { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether MSBuild builds projects in parallel on multiple threads in one process,
+    /// instead of multiple processes. The maximum number of threads is determined by <see cref="MaxCpuCount"/>.
+    /// </summary>
+    /// <remarks>
+    /// EXPERIMENTAL, requires MSBuild 18 (.NET 11 SDK) or newer.
+    /// </remarks>
+    public bool? Multithreaded { get; set; }
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="DotNetMSBuildSettings"/> class.
     /// </summary>
     public DotNetMSBuildSettings()
