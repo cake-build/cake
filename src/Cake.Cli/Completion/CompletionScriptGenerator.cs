@@ -76,7 +76,7 @@ public static class CompletionScriptGenerator
         var commandList = string.Join(" ", commands);
         var fishCommands = string.Join(
             Environment.NewLine,
-            commands.Select(command => $"complete -c {command} -f -a '(__cake_complete)'"));
+            commands.Select(command => $"complete -c {command} -a '(__cake_complete)'"));
 
         return shell switch
         {

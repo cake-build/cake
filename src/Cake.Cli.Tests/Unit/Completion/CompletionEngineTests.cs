@@ -149,6 +149,30 @@ public sealed class CompletionEngineTests
         Assert.Contains("complete -o default -F __cake_complete cake dotnet-cake", result);
     }
 
+    [Fact]
+    public void Should_Generate_Fish_Script_That_Allows_File_Fallback()
+    {
+        // Given, When
+        var result = CompletionScriptGenerator.Generate(
+            CompletionShell.Fish,
+            "dotnet cake",
+            ["cake"]);
+
+        // Then
+        Assert.Contains("complete -c cake -a '(__cake_complete)'", result);
+        Assert.DoesNotContain(" -f ", result);
+    }
+
+    [Fact]
+    public void Should_Return_Empty_For_Path_Option_Value_To_Allow_Shell_Fallback()
+    {
+        // Given, When
+        var result = CreateEngine().GetCompletions("cake -w ");
+
+        // Then
+        Assert.Empty(result);
+    }
+
     private sealed class TestSettings : CommandSettings
     {
         [CommandOption("--target|-t <TARGET>")]
