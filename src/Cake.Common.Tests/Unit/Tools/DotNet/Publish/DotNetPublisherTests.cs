@@ -342,6 +342,7 @@ public sealed class DotNetPublisherTests
                 GenerateLabels = false,
                 PublishInParallel = true,
                 PushNoCache = true,
+                SourceDateEpoch = DateTimeOffset.FromUnixTimeSeconds(1767225600),
                 OS = DotNetContainerOS.Linux,
                 Arch = DotNetContainerArchitecture.X64
             };
@@ -367,8 +368,47 @@ public sealed class DotNetPublisherTests
                 " -p:ContainerAppCommandInstruction=Entrypoint" +
                 " -p:ContainerGenerateLabels=false" +
                 " -p:ContainerPublishInParallel=true" +
-                " -p:ContainerPushNoCache=true",
+                " -p:ContainerPushNoCache=true" +
+                " -p:SOURCE_DATE_EPOCH=1767225600",
                 result.Args);
+        }
+
+        [Theory]
+        [InlineData("2026-01-01T00:00:00Z", "1767225600")]
+        [InlineData("2026-01-01T01:00:00.999+01:00", "1767225600")]
+        [InlineData("1970-01-01T00:00:00Z", "0")]
+        public void Should_Add_Container_Source_Date_Epoch_As_Unix_Seconds(string sourceDateEpoch, string expected)
+        {
+            // Given
+            var fixture = new DotNetPublisherFixture();
+            fixture.Settings.Container = new DotNetPublishContainerSettings
+            {
+                SourceDateEpoch = DateTimeOffset.Parse(sourceDateEpoch, System.Globalization.CultureInfo.InvariantCulture)
+            };
+
+            // When
+            var result = fixture.Run();
+
+            // Then
+            Assert.Equal($"publish -t:PublishContainer -p:SOURCE_DATE_EPOCH={expected}", result.Args);
+        }
+
+        [Fact]
+        public void Should_Throw_If_Container_Source_Date_Epoch_Is_Before_Unix_Epoch()
+        {
+            // Given
+            var fixture = new DotNetPublisherFixture();
+            fixture.Settings.Container = new DotNetPublishContainerSettings
+            {
+                SourceDateEpoch = DateTimeOffset.UnixEpoch.AddSeconds(-1)
+            };
+
+            // When
+            var result = Record.Exception(() => fixture.Run());
+
+            // Then
+            Assert.IsType<ArgumentOutOfRangeException>(result);
+            Assert.Equal("SourceDateEpoch", ((ArgumentOutOfRangeException)result).ParamName);
         }
 
         [Fact]

@@ -151,6 +151,54 @@ public static class DotNetPublishSettingsExtensions
         return settings;
     }
 
+    /// <summary>
+    /// Sets a stable timestamp for reproducible container images, passed as the <c>SOURCE_DATE_EPOCH</c> MSBuild property.
+    /// The timestamp is truncated to whole seconds and captured once, so every publish using these settings,
+    /// i.e. each runtime identifier of a multi-architecture image, gets the same image creation time.
+    /// Creates <see cref="DotNetPublishSettings.Container"/> if not set, otherwise keeps its other settings.
+    /// </summary>
+    /// <param name="settings">The settings.</param>
+    /// <param name="sourceDateEpoch">The optional timestamp, defaults to the current UTC time. Can't be before <c>1970-01-01T00:00:00Z</c>.</param>
+    /// <returns>The same <see cref="DotNetPublishSettings"/> instance so that multiple calls can be chained.</returns>
+    /// <remarks>
+    /// Requires .NET 11 SDK or newer.
+    /// Takes precedence over a <c>SOURCE_DATE_EPOCH</c> environment variable.
+    /// </remarks>
+    /// <example>
+    /// <para>Current UTC time.</para>
+    /// <code>
+    /// DotNetPublish("./src/hwapp/hwapp.csproj", new DotNetPublishSettings()
+    ///     .WithContainerSourceDateEpoch()
+    ///     .WithContainerArchive("./artifacts/hwapp.tar.gz"));
+    /// </code>
+    /// <para>Fixed timestamp.</para>
+    /// <code>
+    /// DotNetPublish("./src/hwapp/hwapp.csproj", new DotNetPublishSettings()
+    ///     .WithContainerSourceDateEpoch(DateTimeOffset.Parse("2026-01-01T00:00:00Z"))
+    ///     .WithContainerArchive("./artifacts/hwapp.tar.gz"));
+    /// </code>
+    /// </example>
+    public static DotNetPublishSettings WithContainerSourceDateEpoch(this DotNetPublishSettings settings, DateTimeOffset? sourceDateEpoch = null)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        var timestamp = sourceDateEpoch ?? DateTimeOffset.UtcNow;
+        if (timestamp < DateTimeOffset.UnixEpoch)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(sourceDateEpoch),
+                timestamp,
+                "The timestamp can't be before the Unix epoch (1970-01-01T00:00:00Z).");
+        }
+
+        // Truncate to whole seconds, so the stored value is exactly what's passed to MSBuild
+        var stableTimestamp = DateTimeOffset.FromUnixTimeSeconds(timestamp.ToUnixTimeSeconds());
+
+        settings.Container = (settings.Container ??= new()) with { SourceDateEpoch = stableTimestamp };
+
+        return settings;
+    }
+
     private static DotNetPublishContainerSettings WithImageTag(this DotNetPublishContainerSettings container, string imageTag)
     {
         return string.IsNullOrWhiteSpace(imageTag)

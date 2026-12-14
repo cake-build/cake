@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Cake.Common.Tools.DotNet.MSBuild;
 using Cake.Common.Tools.MSBuild;
@@ -322,6 +323,26 @@ public sealed class DotNetPublisher : DotNetTool<DotNetPublishSettings>
         AppendContainerProperty(builder, "ContainerGenerateLabels", container.GenerateLabels);
         AppendContainerProperty(builder, "ContainerPublishInParallel", container.PublishInParallel);
         AppendContainerProperty(builder, "ContainerPushNoCache", container.PushNoCache);
+        AppendContainerProperty(builder, "SOURCE_DATE_EPOCH", container.SourceDateEpoch);
+    }
+
+    private static void AppendContainerProperty(ProcessArgumentBuilder builder, string name, DateTimeOffset? value)
+    {
+        if (value is not { } timestamp)
+        {
+            return;
+        }
+
+        var seconds = timestamp.ToUnixTimeSeconds();
+        if (seconds < 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(DotNetPublishContainerSettings.SourceDateEpoch),
+                timestamp,
+                $"{nameof(DotNetPublishContainerSettings.SourceDateEpoch)} can't be before the Unix epoch (1970-01-01T00:00:00Z).");
+        }
+
+        AppendContainerProperty(builder, name, seconds.ToString(CultureInfo.InvariantCulture));
     }
 
     private static void AppendContainerProperty(ProcessArgumentBuilder builder, string name, bool? value)

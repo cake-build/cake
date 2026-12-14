@@ -5,7 +5,9 @@
 // Run one or more scenarios, i.e.
 // --integration-tests-target="Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.Archive"
 // --integration-tests-target="Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.Archive.BaseImage"
+// --integration-tests-target="Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.Archive.SourceDateEpoch"
 // --integration-tests-target="Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.LocalRegistry.Podman"
+// --integration-tests-target="Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.LocalRegistry.Podman.SourceDateEpoch"
 // --integration-tests-target="Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.Registry"
 
 const string ContainerTestRepository = "cake-it-hwapp";
@@ -13,6 +15,7 @@ const string ContainerTestTag = "test";
 const string ContainerTestRegistryName = "cake-it-registry";
 const string ContainerTestRegistry = "localhost:5000";
 const string ContainerTestRegistryRepository = "cake-it/hwapp";
+static readonly DateTimeOffset ContainerTestSourceDateEpoch = DateTimeOffset.FromUnixTimeSeconds(1767225600);
 
 FilePath GetContainerTestProject()
     => Paths.Temp.CombineWithFilePath("./Cake.Common/Tools/DotNet/hwapp/hwapp.csproj");
@@ -57,25 +60,43 @@ string ReadContainerArchiveText(FilePath archive, Func<System.Formats.Tar.TarEnt
     return text.ToString();
 }
 
-void PublishAndRunLocalRegistryContainer(DotNetContainerLocalRegistry localRegistry, string toolName)
+DateTimeOffset GetLocalRegistryImageCreated(string[] tool, string image)
+{
+    // Docker, Podman and wslc all default to a JSON array of image objects with a Created property
+    Command(tool, out var standardOutput, $"image inspect {image}");
+    using var document = System.Text.Json.JsonDocument.Parse(standardOutput);
+    var created = document.RootElement[0].GetProperty("Created").GetString();
+    return DateTimeOffset.Parse(created, System.Globalization.CultureInfo.InvariantCulture);
+}
+
+void PublishAndRunLocalRegistryContainer(DotNetContainerLocalRegistry localRegistry, string toolName, DateTimeOffset? sourceDateEpoch = null)
 {
     // Given
     var project = GetContainerTestProject();
     var image = $"{ContainerTestRepository}:{ContainerTestTag}";
     var tool = GetContainerToolExecutableNames(toolName);
+    var settings = GetContainerTestPublishSettings();
+    if (sourceDateEpoch.HasValue)
+    {
+        settings.WithContainerSourceDateEpoch(sourceDateEpoch);
+    }
 
     try
     {
         // When
         DotNetPublish(
             project.FullPath,
-            GetContainerTestPublishSettings()
-                .WithContainerLocalRegistry(localRegistry, ContainerTestRepository, ContainerTestTag));
+            settings.WithContainerLocalRegistry(localRegistry, ContainerTestRepository, ContainerTestTag));
 
         Command(tool, out var standardOutput, $"run --rm {image}");
 
         // Then
         Assert.Contains("Hello World!", standardOutput);
+
+        if (sourceDateEpoch.HasValue)
+        {
+            Assert.Equal(sourceDateEpoch.Value, GetLocalRegistryImageCreated(tool, image));
+        }
     }
     finally
     {
@@ -133,6 +154,36 @@ Task("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.Archive.Base
     Assert.Contains($"\"org.opencontainers.image.base.name\":\"{baseImage}\"", config);
 });
 
+Task("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.Archive.SourceDateEpoch")
+    .IsDependentOn("Cake.Common.Tools.DotNet.DotNetAliases.Setup")
+    .Does(() =>
+{
+    // Given
+    var sourceDateEpoch = ContainerTestSourceDateEpoch;
+    var project = GetContainerTestProject();
+    var archive = Paths.Temp.CombineWithFilePath("./Cake.Common/Tools/DotNet/DotNetPublishContainer/hwapp-sourcedateepoch.tar.gz");
+    var reproducedArchive = Paths.Temp.CombineWithFilePath("./Cake.Common/Tools/DotNet/DotNetPublishContainer/hwapp-sourcedateepoch-reproduced.tar.gz");
+    var settings = GetContainerTestPublishSettings()
+        .WithContainerSourceDateEpoch(sourceDateEpoch);
+
+    // When
+    DotNetPublish(project.FullPath, settings.WithContainerArchive(archive));
+    DotNetPublish(project.FullPath, settings.WithContainerArchive(reproducedArchive));
+
+    // Then
+    Assert.True(System.IO.File.Exists(archive.FullPath), "Path:" + archive.FullPath);
+    Assert.True(System.IO.File.Exists(reproducedArchive.FullPath), "Path:" + reproducedArchive.FullPath);
+
+    // The image config carries the creation time, layers are skipped by size
+    var config = ReadContainerArchiveText(archive, entry => entry.Length < 64 * 1024 && entry.EntryType is System.Formats.Tar.TarEntryType.RegularFile or System.Formats.Tar.TarEntryType.V7RegularFile);
+    Information("Archive config: {0}", config);
+    Assert.Contains("\"created\":\"2026-01-01T00:00:00", config);
+
+    // The manifest references the config and layer digests, so equal manifests mean a reproduced image
+    Func<System.Formats.Tar.TarEntry, bool> isManifest = entry => entry.Name.TrimStart('.', '/') is "manifest.json" or "index.json";
+    Assert.Equal(ReadContainerArchiveText(archive, isManifest), ReadContainerArchiveText(reproducedArchive, isManifest));
+});
+
 Task("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.LocalRegistry.Docker")
     .IsDependentOn("Cake.Common.Tools.DotNet.DotNetAliases.Setup")
     .Does(() => PublishAndRunLocalRegistryContainer(DotNetContainerLocalRegistry.Docker, "docker"));
@@ -144,6 +195,18 @@ Task("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.LocalRegistr
 Task("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.LocalRegistry.Wslc")
     .IsDependentOn("Cake.Common.Tools.DotNet.DotNetAliases.Setup")
     .Does(() => PublishAndRunLocalRegistryContainer(DotNetContainerLocalRegistry.Wslc, "wslc"));
+
+Task("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.LocalRegistry.Docker.SourceDateEpoch")
+    .IsDependentOn("Cake.Common.Tools.DotNet.DotNetAliases.Setup")
+    .Does(() => PublishAndRunLocalRegistryContainer(DotNetContainerLocalRegistry.Docker, "docker", ContainerTestSourceDateEpoch));
+
+Task("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.LocalRegistry.Podman.SourceDateEpoch")
+    .IsDependentOn("Cake.Common.Tools.DotNet.DotNetAliases.Setup")
+    .Does(() => PublishAndRunLocalRegistryContainer(DotNetContainerLocalRegistry.Podman, "podman", ContainerTestSourceDateEpoch));
+
+Task("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.LocalRegistry.Wslc.SourceDateEpoch")
+    .IsDependentOn("Cake.Common.Tools.DotNet.DotNetAliases.Setup")
+    .Does(() => PublishAndRunLocalRegistryContainer(DotNetContainerLocalRegistry.Wslc, "wslc", ContainerTestSourceDateEpoch));
 
 Task("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.Registry")
     .IsDependentOn("Cake.Common.Tools.DotNet.DotNetAliases.Setup")
@@ -205,7 +268,11 @@ Task("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.Registry")
 Task("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer")
     .IsDependentOn("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.Archive")
     .IsDependentOn("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.Archive.BaseImage")
+    .IsDependentOn("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.Archive.SourceDateEpoch")
     .IsDependentOn("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.LocalRegistry.Docker")
+    .IsDependentOn("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.LocalRegistry.Docker.SourceDateEpoch")
     .IsDependentOn("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.LocalRegistry.Podman")
+    .IsDependentOn("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.LocalRegistry.Podman.SourceDateEpoch")
     .IsDependentOn("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.LocalRegistry.Wslc")
+    .IsDependentOn("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.LocalRegistry.Wslc.SourceDateEpoch")
     .IsDependentOn("Cake.Common.Tools.DotNet.DotNetAliases.DotNetPublishContainer.Registry");
