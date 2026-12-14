@@ -1,4 +1,4 @@
-#addin "nuget:?package=xunit.assert&version=2.4.1"
+#addin "nuget:?package=xunit.v3.assert&version=4.0.4"
 
 // Usings
 using Xunit;

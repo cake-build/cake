@@ -13,7 +13,7 @@ Task("Cake.DotNetTool.Module.Install")
 {
     // Given
     var scriptPath = Paths.Temp.Combine("./Cake.DotNetTool.Module/").CombineWithFilePath("build.cake");
-    var script = "#tool \"dotnet:?package=Octopus.DotNet.Cli&version=7.4.6\"";
+    var script = "#tool \"dotnet:?package=Octopus.DotNet.Cli&version=9.1.6\"";
     System.IO.File.WriteAllText(scriptPath.FullPath, script);
 
     // When
@@ -26,7 +26,7 @@ Task("Cake.DotNetTool.Module.Update")
 {
     // Given
     var scriptPath = Paths.Temp.Combine("./Cake.DotNetTool.Module/").CombineWithFilePath("build.cake");
-    var script = "#tool \"dotnet:?package=Octopus.DotNet.Cli&version=7.4.3121\"";
+    var script = "#tool \"dotnet:?package=Octopus.DotNet.Cli&version=9.1.7\"";
     System.IO.File.WriteAllText(scriptPath.FullPath, script);
 
     // When
@@ -46,7 +46,7 @@ Task("Cake.DotNetTool.Module.Source.Install")
 {
     // Given — explicit NuGet source (see https://github.com/cake-build/cake/issues/4834)
     var scriptPath = Paths.Temp.Combine("./Cake.DotNetTool.Module.Source/").CombineWithFilePath("build.cake");
-    var script = "#tool \"dotnet:https://api.nuget.org/v3/index.json?package=GitVersion.Tool&version=6.6.2\"";
+    var script = "#tool \"dotnet:https://api.nuget.org/v3/index.json?package=GitVersion.Tool&version=7.0.0\"";
     System.IO.File.WriteAllText(scriptPath.FullPath, script);
 
     // When
@@ -59,7 +59,7 @@ Task("Cake.DotNetTool.Module.Source.Update")
 {
     // Given — same source, newer tool version (see https://cakebuild.net/docs/writing-builds/tools/installing-tools)
     var scriptPath = Paths.Temp.Combine("./Cake.DotNetTool.Module.Source/").CombineWithFilePath("build.cake");
-    var script = "#tool \"dotnet:https://api.nuget.org/v3/index.json?package=GitVersion.Tool&version=6.7.0\"";
+    var script = "#tool \"dotnet:https://api.nuget.org/v3/index.json?package=GitVersion.Tool&version=7.0.1\"";
     System.IO.File.WriteAllText(scriptPath.FullPath, script);
 
     // When

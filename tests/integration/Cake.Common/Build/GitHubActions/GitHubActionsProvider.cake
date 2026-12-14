@@ -240,7 +240,7 @@ Task("Cake.Common.Build.GitHubActionsProvider.Commands.AzurePrepareWorkloadIdent
         Assert.Equal(data.AzureTenantId, workload.TenantId);
         Assert.Equal(data.AzureClientId, workload.ClientId);
 
-        InstallTool("dotnet:?package=ARI&version=2026.9.9.1110");
+        InstallTool("dotnet:?package=ARI&version=2026.12.10.1341");
         Command(
             new CommandSettings {
                 ToolName = "ari",
