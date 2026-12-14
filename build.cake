@@ -1,7 +1,3 @@
-// Install .NET Core Global tools.
-#tool "dotnet:https://api.nuget.org/v3/index.json?package=GitReleaseManager.Tool&version=0.20.0"
-
-
 // Load other scripts.
 #load "./build/parameters.cake"
 #load "./build/verify.cake"
@@ -13,6 +9,11 @@
 Setup<BuildParameters>(context =>
 {
     var parameters = new BuildParameters(context);
+
+    if (parameters.ShouldPublish || parameters.IsPublishBuild)
+    {
+        context.InstallTool("dotnet:https://api.nuget.org/v3/index.json?package=GitReleaseManager.Tool&version=0.20.0");
+    }
 
     // Increase verbosity?
     if (parameters.IsMainCakeBranch && (context.Log.Verbosity != Verbosity.Diagnostic)) {
