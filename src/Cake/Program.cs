@@ -74,6 +74,13 @@ public sealed class Program
             config.AddExample(["build.cake", "--verbosity", "quiet"]);
             config.AddExample(["build.cake", "--tree"]);
             config.AddExample(["build.cake", "--tree"]);
+
+            // Tab completion.
+            config.AddCommand<CompletionCommand>("completion")
+                .WithDescription("Generates a shell script for command line tab completion.");
+            config.AddCommand<CompleteCommand>("__complete")
+                .WithDescription("Returns tab completion suggestions for a command line.")
+                .IsHidden();
         });
 
         return await app.RunAsync(args);
