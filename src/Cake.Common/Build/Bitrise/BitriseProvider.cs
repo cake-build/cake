@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
+using System.Linq;
 using Cake.Common.Build.Bitrise.Data;
 using Cake.Core;
 using Cake.Core.IO;
@@ -45,16 +46,18 @@ public sealed class BitriseProvider : IBitriseProvider
             .Append("--value")
             .AppendQuoted(value);
 
-        var process = _processRunner.Start("envman", new ProcessSettings
-        {
-            Arguments = arguments
-        });
-
+        var process = _processRunner.Start("envman", new ProcessSettings { Arguments = arguments, RedirectStandardError = true });
         process.WaitForExit();
+
+        var errors = process.GetStandardError().ToArray();
         var exitCode = process.GetExitCode();
+
         if (exitCode != 0)
         {
-            throw new CakeException($"BitriseProvider SetEnvironmentString failed ({exitCode}).");
+            var errorDetails = (errors.Length > 0)
+                ? $"{System.Environment.NewLine}BitRise provided the following details:{System.Environment.NewLine}{string.Join(System.Environment.NewLine, errors)}"
+                : string.Empty;
+            throw new CakeException($"BitriseProvider SetEnvironmentString failed ({exitCode}).{errorDetails}");
         }
     }
 }
