@@ -204,12 +204,7 @@ public sealed class CommandRunnerTests
     }
 
     [Fact]
-    // This unit test demonstrates the problem reported in GH-4013.
-    // The command's exit code is zero and the expected exit code is any non-zero value (I used '1234' for demonstration purposes).
-    // In this scenario, I expect Cake to throw an exception because the exit code does not match the expected value.
-    // Currently this unit test fails because Cake does not throw the expected exception.
-    // The reason why Cake currently does not throw an exception is because zero is hard-coded on line 115 in Cake.Core/Tooling.Tol.cs
-    // Zero is hard coded to mean that the command was successful, and the expected exit code is completely disregarded.
+    // This unit test was used to reproduce the problem reported in GH-4013 and to validate that GH-4080 resolves the issue.
     public void Exception_Thrown_when_command_exit_code_is_zero_and_expected_value_is_non_zero()
     {
         // Given
