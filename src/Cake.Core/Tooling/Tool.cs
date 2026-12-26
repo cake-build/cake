@@ -87,7 +87,7 @@ public abstract class Tool<TSettings> where TSettings : ToolSettings
         // Post action specified?
         (postAction ?? settings.PostAction)?.Invoke(process);
 
-        var errorMessages = process.GetStandardError().ToArray();
+        var errorMessages = process.GetStandardError()?.ToArray() ?? Array.Empty<string>();
         var exitCode = process.GetExitCode();
 
         if (!settings.HandleExitCode?.Invoke(exitCode) ?? true)
