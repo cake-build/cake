@@ -102,12 +102,12 @@ public abstract class Tool<TSettings> where TSettings : ToolSettings
     /// </summary>
     /// <param name="exitCode">The process exit code.</param>
     /// <param name="errorMessages">The error messages from stderr.</param>
-    protected virtual void ProcessExitCode(int exitCode, string[] errorMessages)
+    protected virtual void ProcessExitCode(int exitCode, string[] errorMessages = null)
     {
         // Did an error occur?
         if (exitCode != 0)
         {
-            var additionalInfo = (errorMessages.Length > 0)
+            var additionalInfo = (errorMessages ?? []).Length > 0
                 ? $"{Environment.NewLine}Additional information about this exception:{Environment.NewLine}{string.Join(Environment.NewLine, errorMessages)}"
                 : string.Empty;
 

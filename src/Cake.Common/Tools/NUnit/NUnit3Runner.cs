@@ -254,7 +254,7 @@ public sealed class NUnit3Runner : Tool<NUnit3Settings>
     /// </summary>
     /// <param name="exitCode">The process exit code.</param>
     /// <param name="errorMessages">The error messages from stderr.</param>
-    protected override void ProcessExitCode(int exitCode, string[] errorMessages)
+    protected override void ProcessExitCode(int exitCode, string[] errorMessages = null)
     {
         string error;
 
