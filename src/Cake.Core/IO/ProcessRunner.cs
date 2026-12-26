@@ -72,7 +72,7 @@ public sealed class ProcessRunner : IProcessRunner
         StartProcess(process, settings);
 
         var processWrapper = new ProcessWrapper(process, _log, filterUnsafe, settings.RedirectedStandardOutputHandler,
-            filterUnsafe, settings.RedirectedStandardErrorHandler);
+            filterUnsafe, settings.RedirectedStandardErrorHandler, settings.PersistOutput);
 
         if (settings.RedirectStandardOutput)
         {

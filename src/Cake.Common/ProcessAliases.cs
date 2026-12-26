@@ -157,7 +157,9 @@ public static class ProcessAliases
     ///         new ProcessSettings {
     ///             Arguments = "localhost",
     ///             RedirectStandardOutput = true,
-    ///             RedirectStandardError = true
+    ///             RedirectStandardError = true,
+    ///             // Keep the output, so it can be enumerated more than once.
+    ///             PersistOutput = true
     ///         },
     ///         out redirectedStandardOutput,
     ///         out redirectedErrorOutput
