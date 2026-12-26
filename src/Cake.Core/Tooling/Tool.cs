@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Cake.Core.IO;
 
 namespace Cake.Core.Tooling;
@@ -86,10 +87,12 @@ public abstract class Tool<TSettings> where TSettings : ToolSettings
         // Post action specified?
         (postAction ?? settings.PostAction)?.Invoke(process);
 
+        var errorMessages = process.GetStandardError().ToArray();
         var exitCode = process.GetExitCode();
+
         if (!settings.HandleExitCode?.Invoke(exitCode) ?? true)
         {
-            ProcessExitCode(process.GetExitCode());
+            ProcessExitCode(process.GetExitCode(), errorMessages);
         }
     }
 
@@ -98,13 +101,18 @@ public abstract class Tool<TSettings> where TSettings : ToolSettings
     /// Standard behavior is to fail when non zero.
     /// </summary>
     /// <param name="exitCode">The process exit code.</param>
-    protected virtual void ProcessExitCode(int exitCode)
+    /// <param name="errorMessages">The error messages from stderr.</param>
+    protected virtual void ProcessExitCode(int exitCode, string[] errorMessages)
     {
         // Did an error occur?
         if (exitCode != 0)
         {
-            const string message = "{0}: Process returned an error (exit code {1}).";
-            throw new CakeException(exitCode, string.Format(CultureInfo.InvariantCulture, message, GetToolName(), exitCode));
+            var additionalInfo = (errorMessages.Length > 0)
+                ? $"{Environment.NewLine}Additional information about this exception:{Environment.NewLine}{string.Join(Environment.NewLine, errorMessages)}"
+                : string.Empty;
+
+            const string message = "{0}: Process returned an error (exit code {1}).{2}";
+            throw new CakeException(exitCode, string.Format(CultureInfo.InvariantCulture, message, GetToolName(), exitCode, additionalInfo));
         }
     }
 

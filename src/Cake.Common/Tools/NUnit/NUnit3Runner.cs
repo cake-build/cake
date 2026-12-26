@@ -253,7 +253,8 @@ public sealed class NUnit3Runner : Tool<NUnit3Settings>
     /// Throws <see cref="CakeException"/> on non-zero exit code.
     /// </summary>
     /// <param name="exitCode">The process exit code.</param>
-    protected override void ProcessExitCode(int exitCode)
+    /// <param name="errorMessages">The error messages from stderr.</param>
+    protected override void ProcessExitCode(int exitCode, string[] errorMessages)
     {
         string error;
 
@@ -288,7 +289,11 @@ public sealed class NUnit3Runner : Tool<NUnit3Settings>
             error = string.Format(CultureInfo.InvariantCulture, "{0} test(s) failed", exitCode);
         }
 
-        const string message = "{0}: {1} (exit code {2}).";
-        throw new CakeException(string.Format(CultureInfo.InvariantCulture, message, GetToolName(), error, exitCode));
+        var additionalInfo = (errorMessages.Length > 0)
+            ? $"{Environment.NewLine}Additional information about this exception:{Environment.NewLine}{string.Join(Environment.NewLine, errorMessages)}"
+            : string.Empty;
+
+        const string message = "{0}: {1} (exit code {2}).{3}";
+        throw new CakeException(string.Format(CultureInfo.InvariantCulture, message, GetToolName(), error, exitCode, additionalInfo));
     }
 }
