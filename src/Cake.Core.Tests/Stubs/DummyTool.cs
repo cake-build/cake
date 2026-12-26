@@ -28,7 +28,7 @@ public sealed class DummyTool : Tool<DummySettings>
         Run(settings, new ProcessArgumentBuilder().Append("--foo"), new ProcessSettings(), null);
     }
 
-    protected override void ProcessExitCode(int exitCode, string[] errorMessages)
+    protected override void ProcessExitCode(int exitCode, string[] errorMessages = null)
     {
         if (_exitCodeValidation == null)
         {
