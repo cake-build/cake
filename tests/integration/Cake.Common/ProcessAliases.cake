@@ -41,6 +41,32 @@ Task("Cake.Common.ProcessAliases.StartProcess.Output")
     Assert.Equal(version, string.Concat(redirectedStandardOutput));
 });
 
+Task("Cake.Common.ProcessAliases.StartProcess.PersistOutput")
+    .Does(() =>
+{
+    // Given
+    var fileName = Context.Tools.Resolve("dotnet.exe")
+                    ?? Context.Tools.Resolve("dotnet");
+
+    // When
+    IEnumerable<string> redirectedStandardOutput;
+    var result = StartProcess(
+                     fileName,
+                     new ProcessSettings {
+                         Arguments = "--version",
+                         RedirectStandardOutput = true,
+                         PersistOutput = true
+                     },
+                     out redirectedStandardOutput);
+    var first = redirectedStandardOutput.ToArray();
+    var second = redirectedStandardOutput.ToArray();
+
+    // Then
+    Assert.Equal(0, result);
+    Assert.NotEmpty(first);
+    Assert.Equal(first, second);
+});
+
 Task("Cake.Common.ProcessAliases.StartProcess.StandardInput")
     .Does(() =>
 {
@@ -122,6 +148,7 @@ Task("Cake.Common.ProcessAliases.StartProcess.Net11Settings")
 Task("Cake.Common.ProcessAliases")
     .IsDependentOn("Cake.Common.ProcessAliases.StartProcess")
     .IsDependentOn("Cake.Common.ProcessAliases.StartProcess.Output")
+    .IsDependentOn("Cake.Common.ProcessAliases.StartProcess.PersistOutput")
     .IsDependentOn("Cake.Common.ProcessAliases.StartProcess.StandardInput")
 #if NET11_0_OR_GREATER
     .IsDependentOn("Cake.Common.ProcessAliases.StartProcessAndForget")

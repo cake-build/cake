@@ -53,6 +53,16 @@ public sealed class ProcessSettings
     public Func<string, string> RedirectedStandardOutputHandler { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether redirected standard output and standard error are persisted, so they can be enumerated more than once.
+    /// Use in conjunction with <see cref="RedirectStandardOutput"/> and <see cref="RedirectStandardError"/>.
+    /// </summary>
+    /// <value>
+    /// true if redirected lines should be kept in memory and returned by every enumeration; false if each line should be removed once it has been read,
+    /// which means the redirected output can only be enumerated once. The default is false.
+    /// </value>
+    public bool PersistOutput { get; set; }
+
+    /// <summary>
     /// Gets or sets the payload written to the process standard input.
     /// </summary>
     /// <value>

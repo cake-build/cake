@@ -54,6 +54,16 @@ public sealed class ProcessSettingsTests
         }
 
         [Theory]
+        [InlineData(true, true)]
+        [InlineData(false, false)]
+        public void Should_Return_Settings_With_Correct_PersistOutput(bool value, bool expected)
+        {
+            var settings = new ProcessSettings().SetPersistOutput(value);
+
+            Assert.Equal(expected, settings.PersistOutput);
+        }
+
+        [Theory]
         [InlineData("Console.WriteLine();", "Console.WriteLine();")]
         [InlineData("", "")]
         public void Should_Return_Settings_With_Correct_StandardInput(string value, string expected)

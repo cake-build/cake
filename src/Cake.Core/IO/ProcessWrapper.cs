@@ -20,9 +20,11 @@ internal sealed class ProcessWrapper : IProcess
     private readonly ConcurrentQueue<string> _consoleOutputQueue;
     private readonly Func<string, string> _standardOutputHandler;
     private readonly Func<string, string> _standardErrorHandler;
+    private readonly PersistedOutput _persistedError;
+    private readonly PersistedOutput _persistedOutput;
 
     public ProcessWrapper(Process process, ICakeLog log, Func<string, string> filterOutput, Func<string, string> standardOutputHandler,
-        Func<string, string> filterError, Func<string, string> standardErrorHandler)
+        Func<string, string> filterError, Func<string, string> standardErrorHandler, bool persistOutput = false)
     {
         _process = process;
         _log = log;
@@ -32,6 +34,12 @@ internal sealed class ProcessWrapper : IProcess
         _filterError = filterError ?? (source => "[REDACTED]");
         _consoleErrorQueue = new ConcurrentQueue<string>();
         _standardErrorHandler = standardErrorHandler ?? (output => output);
+
+        if (persistOutput)
+        {
+            _persistedError = new PersistedOutput();
+            _persistedOutput = new PersistedOutput();
+        }
     }
 
     public void WaitForExit()
@@ -62,7 +70,16 @@ internal sealed class ProcessWrapper : IProcess
     {
         var redirectedError = _standardErrorHandler(standardError);
 
-        if (redirectedError != null)
+        if (redirectedError == null)
+        {
+            return;
+        }
+
+        if (_persistedError != null)
+        {
+            _persistedError.Add(redirectedError);
+        }
+        else
         {
             _consoleErrorQueue.Enqueue(redirectedError);
         }
@@ -70,6 +87,15 @@ internal sealed class ProcessWrapper : IProcess
 
     public IEnumerable<string> GetStandardError()
     {
+        if (_persistedError != null)
+        {
+            foreach (var persistedLine in ReadPersisted(_persistedError, _filterError))
+            {
+                yield return persistedLine;
+            }
+            yield break;
+        }
+
         while (!_consoleErrorQueue.IsEmpty || !_process.HasExited)
         {
             string line;
@@ -86,7 +112,16 @@ internal sealed class ProcessWrapper : IProcess
     {
         var redirectedOutput = _standardOutputHandler(standardOutput);
 
-        if (redirectedOutput != null)
+        if (redirectedOutput == null)
+        {
+            return;
+        }
+
+        if (_persistedOutput != null)
+        {
+            _persistedOutput.Add(redirectedOutput);
+        }
+        else
         {
             _consoleOutputQueue.Enqueue(redirectedOutput);
         }
@@ -94,6 +129,15 @@ internal sealed class ProcessWrapper : IProcess
 
     public IEnumerable<string> GetStandardOutput()
     {
+        if (_persistedOutput != null)
+        {
+            foreach (var persistedLine in ReadPersisted(_persistedOutput, _filterOutput))
+            {
+                yield return persistedLine;
+            }
+            yield break;
+        }
+
         while (!_consoleOutputQueue.IsEmpty || !_process.HasExited)
         {
             string line;
@@ -115,5 +159,77 @@ internal sealed class ProcessWrapper : IProcess
     public void Dispose()
     {
         _process.Dispose();
+    }
+
+    private IEnumerable<string> ReadPersisted(PersistedOutput output, Func<string, string> filter)
+    {
+        var index = 0;
+        while (output.Count > index || !_process.HasExited)
+        {
+            if (!output.TryRead(index, out var line, out var firstRead))
+            {
+                continue;
+            }
+
+            index++;
+
+            // Persisted lines can be enumerated more than once, but should only be logged once.
+            if (firstRead)
+            {
+                _log.Debug(log => log("{0}", filter(line)));
+            }
+
+            yield return line;
+        }
+    }
+
+    /// <summary>
+    /// Thread-safe store that keeps received lines, so they can be enumerated more than once.
+    /// </summary>
+    private sealed class PersistedOutput
+    {
+        private readonly List<string> _lines = new List<string>();
+        private int _readCount;
+
+        public int Count
+        {
+            get
+            {
+                lock (_lines)
+                {
+                    return _lines.Count;
+                }
+            }
+        }
+
+        public void Add(string line)
+        {
+            lock (_lines)
+            {
+                _lines.Add(line);
+            }
+        }
+
+        public bool TryRead(int index, out string line, out bool firstRead)
+        {
+            lock (_lines)
+            {
+                if (index >= _lines.Count)
+                {
+                    line = null;
+                    firstRead = false;
+                    return false;
+                }
+
+                line = _lines[index];
+                firstRead = index == _readCount;
+                if (firstRead)
+                {
+                    _readCount++;
+                }
+
+                return true;
+            }
+        }
     }
 }
