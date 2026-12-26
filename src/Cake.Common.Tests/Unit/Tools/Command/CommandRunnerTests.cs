@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 
 using Cake.Common.Tests.Fixtures.Tools.Command;
+using Cake.Core.Tooling;
 
 namespace Cake.Common.Tests.Unit.Tools.Command;
 
@@ -200,5 +201,25 @@ public sealed class CommandRunnerTests
         Assert.Equal(expectedStandardOutput, fixture.StandardOutput);
         Assert.Equal(expectedStandardError, fixture.StandardError);
         Assert.Equal(expectedExitCode, fixture.ExitCode);
+    }
+
+    [Fact]
+    // This unit test was used to reproduce the problem reported in GH-4013 and to validate that GH-4080 resolves the issue.
+    public void Exception_Thrown_when_command_exit_code_is_zero_and_expected_value_is_non_zero()
+    {
+        // Given
+        const int actualExitCode = 0;
+        const int expectedExitCode = 1234;
+
+        var fixture = new CommandRunnerFixture();
+
+        fixture.Settings.WithExpectedExitCode(expectedExitCode);
+        fixture.ProcessRunner.Process.SetExitCode(actualExitCode);
+
+        // When
+        var result = Record.Exception(() => fixture.Run());
+
+        // Then
+        AssertEx.IsCakeException(result, "dotnet: Process returned an error (exit code 0).");
     }
 }
