@@ -28,11 +28,11 @@ public sealed class DummyTool : Tool<DummySettings>
         Run(settings, new ProcessArgumentBuilder().Append("--foo"), new ProcessSettings(), null);
     }
 
-    protected override void ProcessExitCode(int exitCode, string[] errorMessages = null)
+    protected override void ProcessExitCode(int exitCode, Func<string[]> getStandardError)
     {
         if (_exitCodeValidation == null)
         {
-            base.ProcessExitCode(exitCode, errorMessages);
+            base.ProcessExitCode(exitCode, getStandardError);
             return;
         }
         _exitCodeValidation(exitCode);

@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using Cake.Core;
 using Cake.Core.IO;
@@ -253,9 +254,11 @@ public sealed class NUnit3Runner : Tool<NUnit3Settings>
     /// Throws <see cref="CakeException"/> on non-zero exit code.
     /// </summary>
     /// <param name="exitCode">The process exit code.</param>
-    /// <param name="errorMessages">The error messages from stderr.</param>
-    protected override void ProcessExitCode(int exitCode, string[] errorMessages = null)
+    /// <param name="getStandardError">A function that returns the standard error output.</param>
+    protected override void ProcessExitCode(int exitCode, Func<string[]> getStandardError)
     {
+        ArgumentNullException.ThrowIfNull(getStandardError);
+
         string error;
 
         if (exitCode <= 0)
@@ -289,6 +292,7 @@ public sealed class NUnit3Runner : Tool<NUnit3Settings>
             error = string.Format(CultureInfo.InvariantCulture, "{0} test(s) failed", exitCode);
         }
 
+        var errorMessages = getStandardError.Invoke();
         var additionalInfo = (errorMessages.Length > 0)
             ? $"{Environment.NewLine}Additional information about this exception:{Environment.NewLine}{string.Join(Environment.NewLine, errorMessages)}"
             : string.Empty;

@@ -87,12 +87,18 @@ public abstract class Tool<TSettings> where TSettings : ToolSettings
         // Post action specified?
         (postAction ?? settings.PostAction)?.Invoke(process);
 
-        var errorMessages = process.GetStandardError()?.ToArray() ?? [];
         var exitCode = process.GetExitCode();
-
         if (!settings.HandleExitCode?.Invoke(exitCode) ?? true)
         {
-            ProcessExitCode(process.GetExitCode(), errorMessages);
+            ProcessExitCode(exitCode, () => SafeGetStandardError(process));
+        }
+
+        static string[] SafeGetStandardError(IProcess process)
+        {
+            // Under normal circumstances, GetStandardError should not be null and should not return null either.
+            // However, I have seem cases in unit testing where it returns null.
+            // Therefore, we need to handle these cases gracefully.
+            return process?.GetStandardError()?.ToArray() ?? [];
         }
     }
 
@@ -101,13 +107,21 @@ public abstract class Tool<TSettings> where TSettings : ToolSettings
     /// Standard behavior is to fail when non zero.
     /// </summary>
     /// <param name="exitCode">The process exit code.</param>
-    /// <param name="errorMessages">The error messages from stderr.</param>
-    protected virtual void ProcessExitCode(int exitCode, string[] errorMessages = null)
+    /// <param name="getStandardError">A function that returns the standard error output.</param>
+    /// <remarks>
+    /// The getStandardError function will be invoked only if the exit code is deemed to indicate an error.
+    /// A class that derives from Tool<typeparamref name="TSettings"/> and overrides ProcessExitCode should take great care to invoke the getStandardError function only when necessary.
+    /// This is important to avoid problems discussed in GH-5245.
+    /// </remarks>
+    protected virtual void ProcessExitCode(int exitCode, Func<string[]> getStandardError)
     {
+        ArgumentNullException.ThrowIfNull(getStandardError);
+
         // Did an error occur?
         if (exitCode != 0)
         {
-            var additionalInfo = (errorMessages ?? []).Length > 0
+            var errorMessages = getStandardError.Invoke();
+            var additionalInfo = (errorMessages.Length > 0)
                 ? $"{Environment.NewLine}Additional information about this exception:{Environment.NewLine}{string.Join(Environment.NewLine, errorMessages)}"
                 : string.Empty;
 
