@@ -120,7 +120,7 @@ internal sealed class InProcessInstaller : IDisposable
         }
         DefaultCredentialServiceUtility.SetupDefaultCredentialService(_nugetLogger, nonInteractive);
 
-        var packageIdentity = GetPackageId(package, localAndPrimaryRepositories, targetFramework, _sourceCacheContext, _nugetLogger);
+        var packageIdentity = GetPackageId(package, sourceRepositoryProvider, localAndPrimaryRepositories, targetFramework, _sourceCacheContext, _nugetLogger);
         if (packageIdentity == null)
         {
             _log.Debug("No package identity returned.");
@@ -142,6 +142,7 @@ internal sealed class InProcessInstaller : IDisposable
             targetFramework,
             _sourceCacheContext,
             _nugetLogger,
+            sourceRepositoryProvider,
             allRepositories,
             availablePackages,
             dependencyBehavior,
@@ -239,13 +240,13 @@ internal sealed class InProcessInstaller : IDisposable
             environment.WorkingDirectory.Combine("tools").MakeAbsolute(environment).FullPath;
     }
 
-    private static PackageIdentity GetPackageId(PackageReference package, IEnumerable<SourceRepository> repositories, NuGetFramework targetFramework, SourceCacheContext sourceCacheContext, ILogger logger)
+    private static PackageIdentity GetPackageId(PackageReference package, NuGetSourceRepositoryProvider sourceRepositoryProvider, IEnumerable<SourceRepository> repositories, NuGetFramework targetFramework, SourceCacheContext sourceCacheContext, ILogger logger)
     {
-        var version = GetNuGetVersion(package, repositories, targetFramework, sourceCacheContext, logger);
+        var version = GetNuGetVersion(package, sourceRepositoryProvider, repositories, targetFramework, sourceCacheContext, logger);
         return version == null ? null : new PackageIdentity(package.Package, version);
     }
 
-    private static NuGetVersion GetNuGetVersion(PackageReference package, IEnumerable<SourceRepository> repositories, NuGetFramework targetFramework, SourceCacheContext sourceCacheContext, ILogger logger)
+    private static NuGetVersion GetNuGetVersion(PackageReference package, NuGetSourceRepositoryProvider sourceRepositoryProvider, IEnumerable<SourceRepository> repositories, NuGetFramework targetFramework, SourceCacheContext sourceCacheContext, ILogger logger)
     {
         NuGetVersion version = null;
         VersionRange versionRange = null;
@@ -260,7 +261,7 @@ internal sealed class InProcessInstaller : IDisposable
         }
 
         var includePrerelease = package.IsPrerelease();
-        foreach (var sourceRepository in repositories)
+        foreach (var sourceRepository in sourceRepositoryProvider.FilterRepositories(package.Package, repositories))
         {
             try
             {
@@ -287,6 +288,12 @@ internal sealed class InProcessInstaller : IDisposable
                 });
             }
         }
+
+        if (version == null)
+        {
+            LogPackageSourceMapping(package.Package, sourceRepositoryProvider, logger);
+        }
+
         return version;
     }
 
@@ -294,6 +301,7 @@ internal sealed class InProcessInstaller : IDisposable
         NuGetFramework framework,
         SourceCacheContext cacheContext,
         ILogger logger,
+        NuGetSourceRepositoryProvider sourceRepositoryProvider,
         IEnumerable<SourceRepository> repositories,
         ISet<SourcePackageDependencyInfo> availablePackages,
         DependencyBehavior dependencyBehavior,
@@ -304,7 +312,7 @@ internal sealed class InProcessInstaller : IDisposable
             return;
         }
 
-        foreach (var sourceRepository in primaryRepositories ?? repositories)
+        foreach (var sourceRepository in sourceRepositoryProvider.FilterRepositories(package.Id, primaryRepositories ?? repositories))
         {
             var dependencyInfoResource = sourceRepository.GetResourceAsync<DependencyInfoResource>().GetAwaiter().GetResult();
             var dependencyInfo = dependencyInfoResource.ResolvePackage(package, framework, cacheContext, logger, CancellationToken.None).GetAwaiter().GetResult();
@@ -326,12 +334,27 @@ internal sealed class InProcessInstaller : IDisposable
             {
                 GetPackageDependencies(
                     new PackageIdentity(dependency.Id, dependency.VersionRange.MinVersion),
-                    framework, cacheContext, logger, repositories, availablePackages, dependencyBehavior);
+                    framework, cacheContext, logger, sourceRepositoryProvider, repositories, availablePackages, dependencyBehavior);
             }
 
             // If we have already found package we can return here. No need to enumerate the other sources.
             return;
         }
+
+        LogPackageSourceMapping(package.Id, sourceRepositoryProvider, logger);
+    }
+
+    private static void LogPackageSourceMapping(string packageId, NuGetSourceRepositoryProvider sourceRepositoryProvider, ILogger logger)
+    {
+        if (!sourceRepositoryProvider.IsPackageSourceMappingEnabled)
+        {
+            return;
+        }
+
+        var mappedSources = sourceRepositoryProvider.GetMappedSources(packageId);
+        logger.LogWarning(mappedSources.Count == 0
+            ? $"Package '{packageId}' was not found. Package source mapping is enabled, but no source is mapped for this package."
+            : $"Package '{packageId}' was not found. Package source mapping is enabled, and the package is mapped to: {string.Join(", ", mappedSources)}.");
     }
 
     private static Tuple<DirectoryPath, FilePath> GetNuGetConfigPath(ICakeEnvironment environment, ICakeConfiguration config, IFileSystem fileSystem)

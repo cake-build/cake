@@ -20,6 +20,9 @@ internal sealed class NuGetSourceRepositoryProvider
     private readonly ISet<SourceRepository> _repositories;
     private readonly ISet<SourceRepository> _primaryRepositories;
     private readonly ISet<SourceRepository> _localRepositories;
+    private readonly PackageSourceMapping _packageSourceMapping;
+    private readonly string _packageId;
+    private readonly SourceRepository _directiveRepository;
 
     public NuGetSourceRepositoryProvider(ISettings settings, ICakeConfiguration config, PackageReference package, string packagesRoot)
     {
@@ -28,6 +31,9 @@ internal sealed class NuGetSourceRepositoryProvider
         ArgumentNullException.ThrowIfNull(config);
 
         ArgumentNullException.ThrowIfNull(package);
+
+        _packageId = package.Package;
+        _packageSourceMapping = PackageSourceMapping.GetPackageSourceMapping(settings);
 
         // Create the default v3 resource provider
         _resourceProviders = new List<Lazy<INuGetResourceProvider>>();
@@ -51,6 +57,7 @@ internal sealed class NuGetSourceRepositoryProvider
             // Sources specified in directive is always primary.
             _repositories.Add(repository);
             _primaryRepositories.Add(repository);
+            _directiveRepository = repository;
         }
 
         var nugetSources = config.GetValue(Constants.NuGet.Source);
@@ -103,6 +110,48 @@ internal sealed class NuGetSourceRepositoryProvider
     public IEnumerable<SourceRepository> LocalRepositories => _localRepositories;
 
     public IEnumerable<SourceRepository> Repositories => _repositories;
+
+    /// <summary>
+    /// Gets a value indicating whether package source mapping is configured.
+    /// </summary>
+    public bool IsPackageSourceMappingEnabled => _packageSourceMapping.IsEnabled;
+
+    /// <summary>
+    /// Gets the names of the sources that the specified package is mapped to.
+    /// </summary>
+    /// <param name="packageId">The package ID.</param>
+    /// <returns>The names of the mapped sources, or an empty list if there are none.</returns>
+    public IReadOnlyList<string> GetMappedSources(string packageId)
+        => _packageSourceMapping.GetConfiguredPackageSources(packageId);
+
+    /// <summary>
+    /// Filters repositories to those the specified package may be resolved from according to package source mapping.
+    /// </summary>
+    /// <param name="packageId">The package ID.</param>
+    /// <param name="repositories">The repositories to filter.</param>
+    /// <returns>The allowed repositories, or all of them if package source mapping isn't configured.</returns>
+    public IEnumerable<SourceRepository> FilterRepositories(string packageId, IEnumerable<SourceRepository> repositories)
+    {
+        if (!_packageSourceMapping.IsEnabled)
+        {
+            return repositories;
+        }
+
+        var mappedSources = GetMappedSources(packageId);
+
+        return repositories.Where(repository =>
+            _localRepositories.Contains(repository) ||
+            IsDirectiveRepository(packageId, repository) ||
+            mappedSources.Contains(repository.PackageSource.Name, StringComparer.OrdinalIgnoreCase));
+    }
+
+    // A source specified in the directive is an explicit choice for that package, but not for its dependencies.
+    private bool IsDirectiveRepository(string packageId, SourceRepository repository)
+    {
+        return _directiveRepository != null &&
+            packageId.Equals(_packageId, StringComparison.OrdinalIgnoreCase) &&
+            repository.PackageSource.Equals(_directiveRepository.PackageSource);
+    }
 
     private SourceRepository CreateRepository(string source)
     {
