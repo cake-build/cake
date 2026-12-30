@@ -26,6 +26,7 @@ public sealed class ProcessRunner : IProcessRunner
     private readonly ICakeConfiguration _configuration;
     private readonly bool _noMonoCoersion;
     private readonly bool _showCommandLine;
+    private readonly bool _persistOutput;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ProcessRunner" /> class.
@@ -45,6 +46,7 @@ public sealed class ProcessRunner : IProcessRunner
 
         _noMonoCoersion = configuration.GetBoolValue(Constants.Settings.NoMonoCoersion);
         _showCommandLine = configuration.GetBoolValue(Constants.Settings.ShowProcessCommandLine);
+        _persistOutput = configuration.GetBoolValue(Constants.Settings.PersistProcessOutput);
     }
 
     /// <inheritdoc/>
@@ -72,7 +74,7 @@ public sealed class ProcessRunner : IProcessRunner
         StartProcess(process, settings);
 
         var processWrapper = new ProcessWrapper(process, _log, filterUnsafe, settings.RedirectedStandardOutputHandler,
-            filterUnsafe, settings.RedirectedStandardErrorHandler);
+            filterUnsafe, settings.RedirectedStandardErrorHandler, GetPersistOutput(settings));
 
         if (settings.RedirectStandardOutput)
         {
@@ -111,6 +113,12 @@ public sealed class ProcessRunner : IProcessRunner
         return Process.StartAndForget(info);
     }
 #endif
+
+    internal bool GetPersistOutput(ProcessSettings settings)
+    {
+        // An explicit setting wins over the configured default.
+        return settings.PersistOutput ?? _persistOutput;
+    }
 
     internal ProcessStartInfo GetProcessStartInfo(FilePath filePath, ProcessSettings settings, out Func<string, string> filterUnsafe)
     {

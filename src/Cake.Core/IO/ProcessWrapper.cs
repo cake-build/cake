@@ -10,7 +10,7 @@ using Cake.Core.Diagnostics;
 
 namespace Cake.Core.IO;
 
-internal sealed class ProcessWrapper : IProcess
+internal sealed partial class ProcessWrapper : IProcess
 {
     private readonly Process _process;
     private readonly ICakeLog _log;
@@ -20,9 +20,12 @@ internal sealed class ProcessWrapper : IProcess
     private readonly ConcurrentQueue<string> _consoleOutputQueue;
     private readonly Func<string, string> _standardOutputHandler;
     private readonly Func<string, string> _standardErrorHandler;
+    private readonly PersistedOutput _persistedError;
+    private readonly PersistedOutput _persistedOutput;
+    private volatile bool _disposed;
 
     public ProcessWrapper(Process process, ICakeLog log, Func<string, string> filterOutput, Func<string, string> standardOutputHandler,
-        Func<string, string> filterError, Func<string, string> standardErrorHandler)
+        Func<string, string> filterError, Func<string, string> standardErrorHandler, bool persistOutput = false)
     {
         _process = process;
         _log = log;
@@ -32,6 +35,12 @@ internal sealed class ProcessWrapper : IProcess
         _filterError = filterError ?? (source => "[REDACTED]");
         _consoleErrorQueue = new ConcurrentQueue<string>();
         _standardErrorHandler = standardErrorHandler ?? (output => output);
+
+        if (persistOutput)
+        {
+            _persistedError = new PersistedOutput();
+            _persistedOutput = new PersistedOutput();
+        }
     }
 
     public void WaitForExit()
@@ -60,50 +69,26 @@ internal sealed class ProcessWrapper : IProcess
 
     internal void StandardErrorReceived(string standardError)
     {
-        var redirectedError = _standardErrorHandler(standardError);
-
-        if (redirectedError != null)
-        {
-            _consoleErrorQueue.Enqueue(redirectedError);
-        }
+        Receive(standardError, _standardErrorHandler, _filterError, _persistedError, _consoleErrorQueue);
     }
 
     public IEnumerable<string> GetStandardError()
     {
-        while (!_consoleErrorQueue.IsEmpty || !_process.HasExited)
-        {
-            string line;
-            if (!_consoleErrorQueue.TryDequeue(out line))
-            {
-                continue;
-            }
-            _log.Debug(log => log("{0}", _filterError(line)));
-            yield return line;
-        }
+        return _persistedError != null
+            ? ReadPersisted(_persistedError)
+            : ReadQueue(_consoleErrorQueue, _filterError);
     }
 
     internal void StandardOutputReceived(string standardOutput)
     {
-        var redirectedOutput = _standardOutputHandler(standardOutput);
-
-        if (redirectedOutput != null)
-        {
-            _consoleOutputQueue.Enqueue(redirectedOutput);
-        }
+        Receive(standardOutput, _standardOutputHandler, _filterOutput, _persistedOutput, _consoleOutputQueue);
     }
 
     public IEnumerable<string> GetStandardOutput()
     {
-        while (!_consoleOutputQueue.IsEmpty || !_process.HasExited)
-        {
-            string line;
-            if (!_consoleOutputQueue.TryDequeue(out line))
-            {
-                continue;
-            }
-            _log.Debug(log => log("{0}", _filterOutput(line)));
-            yield return line;
-        }
+        return _persistedOutput != null
+            ? ReadPersisted(_persistedOutput)
+            : ReadQueue(_consoleOutputQueue, _filterOutput);
     }
 
     public void Kill()
@@ -114,6 +99,68 @@ internal sealed class ProcessWrapper : IProcess
 
     public void Dispose()
     {
+        // Wake any reader blocked waiting for persisted output.
+        _persistedOutput?.Complete();
+        _persistedError?.Complete();
+
+        // Readers treat a disposed process as exited, so already received output stays readable.
+        _disposed = true;
         _process.Dispose();
+    }
+
+    private bool HasExited()
+    {
+        if (_disposed)
+        {
+            return true;
+        }
+
+        try
+        {
+            return _process.HasExited;
+        }
+        catch (InvalidOperationException) when (_disposed)
+        {
+            // Disposed between the check and the call.
+            return true;
+        }
+    }
+
+    private void Receive(string data, Func<string, string> handler, Func<string, string> filter, PersistedOutput persisted, ConcurrentQueue<string> queue)
+    {
+        var redirected = handler(data);
+
+        if (redirected != null)
+        {
+            if (persisted != null)
+            {
+                // Persisted lines can be enumerated many times, so log each one once, when it arrives.
+                _log.Debug(log => log("{0}", filter(redirected)));
+                persisted.Add(redirected);
+            }
+            else
+            {
+                queue.Enqueue(redirected);
+            }
+        }
+
+        // Null data signals end of stream.
+        if (data == null)
+        {
+            persisted?.Complete();
+        }
+    }
+
+    private IEnumerable<string> ReadQueue(ConcurrentQueue<string> queue, Func<string, string> filter)
+    {
+        while (!queue.IsEmpty || !HasExited())
+        {
+            if (!queue.TryDequeue(out var line))
+            {
+                continue;
+            }
+            _log.Debug(log => log("{0}", filter(line)));
+            yield return line;
+        }
     }
 }

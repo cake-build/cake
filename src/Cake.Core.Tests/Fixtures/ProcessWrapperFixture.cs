@@ -14,6 +14,7 @@ internal sealed class ProcessWrapperFixture
     public Func<string, string> FilterError { get; set; }
     public Func<string, string> StandartOutputHandler { get; set; }
     public Func<string, string> StandardErrorHandler { get; set; }
+    public bool PersistOutput { get; set; }
 
     public ProcessWrapperFixture()
     {
@@ -22,6 +23,6 @@ internal sealed class ProcessWrapperFixture
 
     public ProcessWrapper CreateProcessWrapper()
     {
-        return new ProcessWrapper(Process, Log, FilterOutput, StandartOutputHandler, FilterError, StandardErrorHandler);
+        return new ProcessWrapper(Process, Log, FilterOutput, StandartOutputHandler, FilterError, StandardErrorHandler, PersistOutput);
     }
 }
