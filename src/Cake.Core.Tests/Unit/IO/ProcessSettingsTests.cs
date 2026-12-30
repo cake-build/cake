@@ -63,6 +63,14 @@ public sealed class ProcessSettingsTests
             Assert.Equal(expected, settings.PersistOutput);
         }
 
+        [Fact]
+        public void Should_Default_PersistOutput_To_Null()
+        {
+            var settings = new ProcessSettings();
+
+            Assert.Null(settings.PersistOutput);
+        }
+
         [Theory]
         [InlineData("Console.WriteLine();", "Console.WriteLine();")]
         [InlineData("", "")]

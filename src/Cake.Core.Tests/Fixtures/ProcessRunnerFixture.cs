@@ -53,6 +53,11 @@ public sealed class ProcessRunnerFixture
         Configuration.GetValue(Constants.Settings.NoMonoCoersion).Returns("true");
     }
 
+    public void GivenConfigPersistProcessOutput(string value)
+    {
+        Configuration.GetValue(Constants.Settings.PersistProcessOutput).Returns(value);
+    }
+
     public void GivenMonoNotResolved()
     {
         MonoFile.Delete();
@@ -76,6 +81,11 @@ public sealed class ProcessRunnerFixture
     public ProcessStartInfo GetProcessStartInfo()
     {
         return CreateProcessRunner().GetProcessStartInfo(ProcessFilePath, ProcessSettings, out _);
+    }
+
+    public bool GetPersistOutput()
+    {
+        return CreateProcessRunner().GetPersistOutput(ProcessSettings);
     }
 
 

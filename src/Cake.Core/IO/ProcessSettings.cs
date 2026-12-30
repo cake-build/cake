@@ -58,9 +58,10 @@ public sealed class ProcessSettings
     /// </summary>
     /// <value>
     /// true if redirected lines should be kept in memory and returned by every enumeration; false if each line should be removed once it has been read,
-    /// which means the redirected output can only be enumerated once. The default is false.
+    /// which means the redirected output can only be enumerated once; <c>null</c> to use the <c>Settings_PersistProcessOutput</c> configuration value,
+    /// which defaults to false when not set. The default is <c>null</c>.
     /// </value>
-    public bool PersistOutput { get; set; }
+    public bool? PersistOutput { get; set; }
 
     /// <summary>
     /// Gets or sets the payload written to the process standard input.

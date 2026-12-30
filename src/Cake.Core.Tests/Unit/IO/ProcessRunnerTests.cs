@@ -206,6 +206,28 @@ public sealed class ProcessRunnerTests
             Assert.Equal("/Program Files/Cake.exe", result.FileName);
         }
 
+        [Theory]
+        [InlineData(null, null, false)]
+        [InlineData(null, "true", true)]
+        [InlineData(null, "false", false)]
+        [InlineData(null, "garbage", false)]
+        [InlineData(false, "true", false)]
+        [InlineData(true, "false", true)]
+        [InlineData(true, null, true)]
+        public void Should_Resolve_PersistOutput_From_Settings_Then_Config(bool? setting, string config, bool expected)
+        {
+            // Given
+            var fixture = new ProcessRunnerFixture();
+            fixture.ProcessSettings.PersistOutput = setting;
+            fixture.GivenConfigPersistProcessOutput(config);
+
+            // When
+            var result = fixture.GetPersistOutput();
+
+            // Then
+            Assert.Equal(expected, result);
+        }
+
         [Fact]
         public void Should_Not_Coerse_Mono_On_Unix_If_Mono_Not_Resolved()
         {

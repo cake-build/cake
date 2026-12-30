@@ -10,7 +10,7 @@ using Cake.Core.Diagnostics;
 
 namespace Cake.Core.IO;
 
-internal sealed class ProcessWrapper : IProcess
+internal sealed partial class ProcessWrapper : IProcess
 {
     private readonly Process _process;
     private readonly ICakeLog _log;
@@ -22,6 +22,7 @@ internal sealed class ProcessWrapper : IProcess
     private readonly Func<string, string> _standardErrorHandler;
     private readonly PersistedOutput _persistedError;
     private readonly PersistedOutput _persistedOutput;
+    private volatile bool _disposed;
 
     public ProcessWrapper(Process process, ICakeLog log, Func<string, string> filterOutput, Func<string, string> standardOutputHandler,
         Func<string, string> filterError, Func<string, string> standardErrorHandler, bool persistOutput = false)
@@ -68,86 +69,26 @@ internal sealed class ProcessWrapper : IProcess
 
     internal void StandardErrorReceived(string standardError)
     {
-        var redirectedError = _standardErrorHandler(standardError);
-
-        if (redirectedError == null)
-        {
-            return;
-        }
-
-        if (_persistedError != null)
-        {
-            _persistedError.Add(redirectedError);
-        }
-        else
-        {
-            _consoleErrorQueue.Enqueue(redirectedError);
-        }
+        Receive(standardError, _standardErrorHandler, _filterError, _persistedError, _consoleErrorQueue);
     }
 
     public IEnumerable<string> GetStandardError()
     {
-        if (_persistedError != null)
-        {
-            foreach (var persistedLine in ReadPersisted(_persistedError, _filterError))
-            {
-                yield return persistedLine;
-            }
-            yield break;
-        }
-
-        while (!_consoleErrorQueue.IsEmpty || !_process.HasExited)
-        {
-            string line;
-            if (!_consoleErrorQueue.TryDequeue(out line))
-            {
-                continue;
-            }
-            _log.Debug(log => log("{0}", _filterError(line)));
-            yield return line;
-        }
+        return _persistedError != null
+            ? ReadPersisted(_persistedError)
+            : ReadQueue(_consoleErrorQueue, _filterError);
     }
 
     internal void StandardOutputReceived(string standardOutput)
     {
-        var redirectedOutput = _standardOutputHandler(standardOutput);
-
-        if (redirectedOutput == null)
-        {
-            return;
-        }
-
-        if (_persistedOutput != null)
-        {
-            _persistedOutput.Add(redirectedOutput);
-        }
-        else
-        {
-            _consoleOutputQueue.Enqueue(redirectedOutput);
-        }
+        Receive(standardOutput, _standardOutputHandler, _filterOutput, _persistedOutput, _consoleOutputQueue);
     }
 
     public IEnumerable<string> GetStandardOutput()
     {
-        if (_persistedOutput != null)
-        {
-            foreach (var persistedLine in ReadPersisted(_persistedOutput, _filterOutput))
-            {
-                yield return persistedLine;
-            }
-            yield break;
-        }
-
-        while (!_consoleOutputQueue.IsEmpty || !_process.HasExited)
-        {
-            string line;
-            if (!_consoleOutputQueue.TryDequeue(out line))
-            {
-                continue;
-            }
-            _log.Debug(log => log("{0}", _filterOutput(line)));
-            yield return line;
-        }
+        return _persistedOutput != null
+            ? ReadPersisted(_persistedOutput)
+            : ReadQueue(_consoleOutputQueue, _filterOutput);
     }
 
     public void Kill()
@@ -158,78 +99,68 @@ internal sealed class ProcessWrapper : IProcess
 
     public void Dispose()
     {
+        // Wake any reader blocked waiting for persisted output.
+        _persistedOutput?.Complete();
+        _persistedError?.Complete();
+
+        // Readers treat a disposed process as exited, so already received output stays readable.
+        _disposed = true;
         _process.Dispose();
     }
 
-    private IEnumerable<string> ReadPersisted(PersistedOutput output, Func<string, string> filter)
+    private bool HasExited()
     {
-        var index = 0;
-        while (output.Count > index || !_process.HasExited)
+        if (_disposed)
         {
-            if (!output.TryRead(index, out var line, out var firstRead))
-            {
-                continue;
-            }
+            return true;
+        }
 
-            index++;
-
-            // Persisted lines can be enumerated more than once, but should only be logged once.
-            if (firstRead)
-            {
-                _log.Debug(log => log("{0}", filter(line)));
-            }
-
-            yield return line;
+        try
+        {
+            return _process.HasExited;
+        }
+        catch (InvalidOperationException) when (_disposed)
+        {
+            // Disposed between the check and the call.
+            return true;
         }
     }
 
-    /// <summary>
-    /// Thread-safe store that keeps received lines, so they can be enumerated more than once.
-    /// </summary>
-    private sealed class PersistedOutput
+    private void Receive(string data, Func<string, string> handler, Func<string, string> filter, PersistedOutput persisted, ConcurrentQueue<string> queue)
     {
-        private readonly List<string> _lines = new List<string>();
-        private int _readCount;
+        var redirected = handler(data);
 
-        public int Count
+        if (redirected != null)
         {
-            get
+            if (persisted != null)
             {
-                lock (_lines)
-                {
-                    return _lines.Count;
-                }
+                // Persisted lines can be enumerated many times, so log each one once, when it arrives.
+                _log.Debug(log => log("{0}", filter(redirected)));
+                persisted.Add(redirected);
+            }
+            else
+            {
+                queue.Enqueue(redirected);
             }
         }
 
-        public void Add(string line)
+        // Null data signals end of stream.
+        if (data == null)
         {
-            lock (_lines)
-            {
-                _lines.Add(line);
-            }
+            persisted?.Complete();
         }
+    }
 
-        public bool TryRead(int index, out string line, out bool firstRead)
+    private IEnumerable<string> ReadQueue(ConcurrentQueue<string> queue, Func<string, string> filter)
+    {
+        while (!queue.IsEmpty || !HasExited())
         {
-            lock (_lines)
+            if (!queue.TryDequeue(out var line))
             {
-                if (index >= _lines.Count)
-                {
-                    line = null;
-                    firstRead = false;
-                    return false;
-                }
-
-                line = _lines[index];
-                firstRead = index == _readCount;
-                if (firstRead)
-                {
-                    _readCount++;
-                }
-
-                return true;
+                continue;
             }
+            _log.Debug(log => log("{0}", filter(line)));
+            yield return line;
         }
     }
 }

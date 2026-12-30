@@ -106,9 +106,10 @@ public static class ProcessSettingsExtensions
 
     /// <summary>
     /// Sets a value indicating whether redirected standard output and standard error are persisted, so they can be enumerated more than once.
+    /// An explicit value overrides the <c>Settings_PersistProcessOutput</c> configuration value.
     /// </summary>
     /// <param name="settings">The process settings.</param>
-    /// <param name="persist">true if redirected lines should be kept in memory and returned by every enumeration; false if each line should be removed once it has been read. The default is false.</param>
+    /// <param name="persist">true if redirected lines should be kept in memory and returned by every enumeration; false if each line should be removed once it has been read.</param>
     /// <returns>The same <see cref="ProcessSettings"/> instance so that multiple calls can be chained.</returns>
     public static ProcessSettings SetPersistOutput(this ProcessSettings settings, bool persist)
     {
