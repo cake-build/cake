@@ -459,4 +459,49 @@ public sealed class AppVeyorProviderTests
                                              $"AddMessage \"{message}\" -Category \"Error\" -Details \"{exception.ToString()}\""));
         }
     }
+
+    public sealed class StdErr
+    {
+        [Fact]
+        public void Appveyor_returns_non_zero_exit_code_without_details()
+        {
+            // Given
+            var fixture = new AppVeyorFixture();
+            fixture.IsRunningOnAppVeyor();
+
+            var process = Substitute.For<IProcess>();
+            process.GetExitCode().Returns(1234);
+            process.GetStandardError().Returns(Array.Empty<string>());
+            fixture.ProcessRunner.Start(Arg.Any<FilePath>(), Arg.Any<ProcessSettings>()).Returns(process);
+
+            var appVeyor = fixture.CreateAppVeyorService();
+
+            // When
+            var result = Record.Exception(() => appVeyor.UploadArtifact("./whatever.txt", settings => settings.SetArtifactType(AppVeyorUploadArtifactType.Auto)));
+
+            // Then
+            AssertEx.IsCakeException(result, "UploadArtifact failed (1234).");
+        }
+
+        [Fact]
+        public void Appveyor_returns_non_zero_exit_code_with_details()
+        {
+            // Given
+            var fixture = new AppVeyorFixture();
+            fixture.IsRunningOnAppVeyor();
+
+            var process = Substitute.For<IProcess>();
+            process.GetExitCode().Returns(1234);
+            process.GetStandardError().Returns(new[] { "Error uploading artifact: 413 Request Entity Too Large" });
+            fixture.ProcessRunner.Start(Arg.Any<FilePath>(), Arg.Any<ProcessSettings>()).Returns(process);
+
+            var appVeyor = fixture.CreateAppVeyorService();
+
+            // When
+            var result = Record.Exception(() => appVeyor.UploadArtifact("./whatever.txt", settings => settings.SetArtifactType(AppVeyorUploadArtifactType.Auto)));
+
+            // Then
+            AssertEx.IsCakeException(result, $"UploadArtifact failed (1234).{System.Environment.NewLine}AppVeyor provided the following details:{System.Environment.NewLine}Error uploading artifact: 413 Request Entity Too Large");
+        }
+    }
 }
