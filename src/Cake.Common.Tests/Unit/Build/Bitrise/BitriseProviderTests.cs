@@ -5,6 +5,7 @@
 using Cake.Common.Build.Bitrise;
 using Cake.Common.Tests.Fixtures.Build;
 using Cake.Core;
+using Cake.Core.Diagnostics;
 using Cake.Core.IO;
 using NSubstitute;
 
@@ -19,11 +20,11 @@ public sealed class BitriseProviderTests
         {
             // Given, When
             var processRunner = Substitute.For<IProcessRunner>();
-            var environment = Substitute.For<ICakeEnvironment>();
-            var result = Record.Exception(() => new BitriseProvider(environment, null));
+            var log = Substitute.For<ICakeLog>();
+            var result = Record.Exception(() => new BitriseProvider(null, processRunner, log));
 
             // Then
-            AssertEx.IsArgumentNullException(result, "processRunner");
+            AssertEx.IsArgumentNullException(result, "environment");
         }
 
         [Fact]
@@ -31,10 +32,23 @@ public sealed class BitriseProviderTests
         {
             // Given, When
             var environment = Substitute.For<ICakeEnvironment>();
-            var result = Record.Exception(() => new BitriseProvider(environment, null));
+            var log = Substitute.For<ICakeLog>();
+            var result = Record.Exception(() => new BitriseProvider(environment, null, log));
 
             // Then
             AssertEx.IsArgumentNullException(result, "processRunner");
+        }
+
+        [Fact]
+        public void Should_Throw_If_Log_Is_Null()
+        {
+            // Given, When
+            var environment = Substitute.For<ICakeEnvironment>();
+            var processRunner = Substitute.For<IProcessRunner>();
+            var result = Record.Exception(() => new BitriseProvider(environment, processRunner, null));
+
+            // Then
+            AssertEx.IsArgumentNullException(result, "log");
         }
     }
 
@@ -113,7 +127,7 @@ public sealed class BitriseProviderTests
     public sealed class StdErr
     {
         [Fact]
-        public void envman_returns_non_zero_exit_code_without_details()
+        public void Should_throw_Exception_Without_Details_When_envman_Returns_Non_Zero_Exit_Code()
         {
             // Given
             var fixture = new BitriseFixture();
@@ -135,7 +149,7 @@ public sealed class BitriseProviderTests
         }
 
         [Fact]
-        public void envman_returns_non_zero_exit_code_with_details()
+        public void Should_throw_Exception_With_Details_When_envman_Returns_Non_Zero_Exit_Code()
         {
             // Given
             var fixture = new BitriseFixture();
@@ -154,6 +168,48 @@ public sealed class BitriseProviderTests
             fixture.ProcessRunner.Received(1).Start(
                 Arg.Is<FilePath>(p => p.FullPath == "envman"),
                 Arg.Is<ProcessSettings>(p => p.RedirectStandardError));
+        }
+
+        [Fact]
+        public void Should_Log_Details_Even_When_Exit_Code_Is_Zero()
+        {
+            // Given
+            var fixture = new BitriseFixture();
+            fixture.IsRunningOnBitrise();
+
+            var process = Substitute.For<IProcess>();
+            process.GetExitCode().Returns(0);
+            var errors = new[] { "Error One", "Error Two" };
+            process.GetStandardError().Returns(errors);
+            fixture.ProcessRunner.Start(Arg.Any<FilePath>(), Arg.Any<ProcessSettings>())
+                .Returns(callInfo =>
+                {
+                    var settings = callInfo.Arg<ProcessSettings>();
+                    foreach (var error in errors)
+                    {
+                        settings.RedirectedStandardErrorHandler(error);
+                    }
+                    return process;
+                });
+
+            var bitrise = fixture.CreateBitriseService();
+
+            // When
+            bitrise.SetEnvironmentString("MY_KEY", "my value");
+
+            // Then
+            Assert.Collection(
+                fixture.CakeLog.Entries,
+                entry =>
+                {
+                    Assert.Equal("Error One", entry.Message);
+                    Assert.Equal(LogLevel.Warning, entry.Level);
+                },
+                entry =>
+                {
+                    Assert.Equal("Error Two", entry.Message);
+                    Assert.Equal(LogLevel.Warning, entry.Level);
+                });
         }
     }
 }
