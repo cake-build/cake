@@ -189,9 +189,11 @@ public static class ToolSettingsExtensions
     /// </example>
     /// <remarks>
     /// ExitCode handling logic:
-    /// 1. If the exit code is equal to the expected exit code, return true (no exception thrown)
-    /// 2. If the exit code is zero and the expected exit code is non-zero, throw a CakeException
-    /// 3. Return false to fallback to the logic in Tool.ProcessExitCode which is to throw a CakeException for non-zero exit codes but this can be overridden in a class deriving from Tool&gt;TSetting&lt;
+    /// <list type="number">
+    ///     <item><description>If the exit code is equal to the expected exit code, return true (no exception thrown)</description></item>
+    ///     <item><description>If the exit code is zero and the expected exit code is non-zero, throw a CakeException</description></item>
+    ///     <item><description>Return false to fallback to the logic in Tool.ProcessExitCode which is to throw a CakeException for non-zero exit codes but this can be overridden in a class deriving from Tool&lt;TSetting&gt;</description></item>
+    /// </list>
     /// </remarks>
     public static T WithExpectedExitCode<T>(this T toolSettings, int expectExitCode)
            where T : ToolSettings
