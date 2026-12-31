@@ -87,51 +87,21 @@ public abstract class Tool<TSettings> where TSettings : ToolSettings
         (postAction ?? settings.PostAction)?.Invoke(process);
 
         var exitCode = process.GetExitCode();
-
-        // Check if a custom handler has been specified for handling the exit code.
-        // If so, use it; otherwise, use the default behavior.
-        if (settings.HandleExitCode != null)
+        if (!settings.HandleExitCode?.Invoke(exitCode) ?? true)
         {
-            ProcessExitCode(exitCode, settings.HandleExitCode);
-        }
-        else
-        {
-            ProcessExitCode(exitCode);
+            ProcessExitCode(process.GetExitCode());
         }
     }
 
     /// <summary>
-    /// Default exit code handler.
-    /// Returns true when the exit code equals zero. 
-    /// Otherwise, returns false.
-    /// </summary>
-    /// <param name="exitCode">The exit code.</param>
-    /// <returns>True if the exit code equals zero; otherwise, false.</returns>
-    private static bool DefaultExitCodeHandler(int exitCode)
-    {
-        return exitCode == 0;
-    }
-
-    /// <summary>
-    /// Exit code handling with the default behavior of failing when non-zero.
+    /// Customized exit code handling.
+    /// Standard behavior is to fail when non zero.
     /// </summary>
     /// <param name="exitCode">The process exit code.</param>
     protected virtual void ProcessExitCode(int exitCode)
     {
-        ProcessExitCode(exitCode, DefaultExitCodeHandler);
-    }
-
-    /// <summary>
-    /// Exit code handling with a custom handler.
-    /// </summary>
-    /// <param name="exitCode">The process exit code.</param>
-    /// <param name="handler">The exit code handler.</param>
-    private void ProcessExitCode(int exitCode, Func<int, bool> handler)
-    {
-        ArgumentNullException.ThrowIfNull(handler);
-
         // Did an error occur?
-        if (!handler.Invoke(exitCode))
+        if (exitCode != 0)
         {
             const string message = "{0}: Process returned an error (exit code {1}).";
             throw new CakeException(exitCode, string.Format(CultureInfo.InvariantCulture, message, GetToolName(), exitCode));

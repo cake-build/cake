@@ -220,6 +220,6 @@ public sealed class CommandRunnerTests
         var result = Record.Exception(() => fixture.Run());
 
         // Then
-        AssertEx.IsCakeException(result, "dotnet: Process returned an error (exit code 0).");
+        AssertEx.IsCakeException(result, "Process returned exit code 0, expected 1234.");
     }
 }

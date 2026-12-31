@@ -189,5 +189,9 @@ public static class ToolSettingsExtensions
     /// </example>
     public static T WithExpectedExitCode<T>(this T toolSettings, int expectExitCode)
            where T : ToolSettings
-        => toolSettings.WithToolSettings(toolSettings => toolSettings.HandleExitCode = exitCode => exitCode == expectExitCode);
+        => toolSettings.WithToolSettings(s => s.HandleExitCode = exitCode =>
+            exitCode == expectExitCode
+            || (exitCode == 0
+                ? throw new CakeException(exitCode, $"Process returned exit code 0, expected {expectExitCode}.")
+                : false)); // non-zero mismatch keeps today's default handling and message}
 }
