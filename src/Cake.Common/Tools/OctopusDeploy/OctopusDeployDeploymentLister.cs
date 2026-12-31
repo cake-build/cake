@@ -5,7 +5,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using Cake.Core;
 using Cake.Core.IO;
 using Cake.Core.Tooling;
@@ -72,7 +71,7 @@ public class OctopusDeployDeploymentQuerier : OctopusDeployTool<OctopusDeploymen
             process.WaitForExit();
         }
 
-        ProcessExitCode(process.GetExitCode(), () => process.GetStandardError()?.ToArray() ?? []);
+        ProcessExitCode(process.GetExitCode());
         var parser = new DeploymentQueryResultParser();
         return parser.ParseResults(process.GetStandardOutput());
     }

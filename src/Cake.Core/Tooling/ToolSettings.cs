@@ -132,4 +132,9 @@ public class ToolSettings
     /// Gets or sets a delegate to configure the process settings.
     /// </summary>
     public Action<ProcessSettings> SetupProcessSettings { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether standard error output is included in exceptions.
+    /// </summary>
+    public bool IncludeStandardErrorInException { get; set; } = true;
 }

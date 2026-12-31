@@ -202,4 +202,15 @@ public static class ToolSettingsExtensions
             || (exitCode == 0
                 ? throw new CakeException(exitCode, $"Process returned exit code 0, expected {expectExitCode}.")
                 : false));
+
+    /// <summary>
+    /// Configures whether standard error output is included in exceptions.
+    /// </summary>
+    /// <typeparam name="T">The type of tool settings.</typeparam>
+    /// <param name="toolSettings">The tool settings to configure.</param>
+    /// <param name="include">Whether standard error output is included in exceptions.</param>
+    /// <returns>The configured tool settings.</returns>
+    public static T WithIncludeStandardErrorInException<T>(this T toolSettings, bool include = true)
+           where T : ToolSettings
+        => toolSettings.WithToolSettings(toolSettings => toolSettings.IncludeStandardErrorInException = include);
 }
