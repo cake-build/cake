@@ -53,28 +53,28 @@ public sealed class TreeScriptHost : ScriptHost
 
     private void PrintTaskTree()
     {
-        var topLevelTasks = GetTopLevelTasks();
+        // Build the graph once: it holds both IsDependentOn and IsDependeeOf edges
+        var graph = CakeGraphBuilder.Build(Tasks);
+        var topLevelTasks = GetTopLevelTasks(graph);
         _console.WriteLine();
 
         foreach (ICakeTaskInfo task in topLevelTasks)
         {
-            PrintTask(task, string.Empty, false, 0);
+            PrintTask(task, graph, string.Empty, false, 0);
             _console.WriteLine();
         }
     }
 
-    private List<ICakeTaskInfo> GetTopLevelTasks()
+    private List<ICakeTaskInfo> GetTopLevelTasks(CakeGraph graph)
     {
         // Display "Default" first, then alphabetical
-        var graph = CakeGraphBuilder.Build(Tasks);
-
         return [.. Tasks.Where(task => !graph.Edges.Any(
             edge => edge.Start.Equals(task.Name, StringComparison.OrdinalIgnoreCase)))
             .OrderByDescending(task => task.Name.Equals("Default", StringComparison.OrdinalIgnoreCase))
             .ThenBy(task => task.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
-    private void PrintTask(ICakeTaskInfo task, string indent, bool isLast, int depth)
+    private void PrintTask(ICakeTaskInfo task, CakeGraph graph, string indent, bool isLast, int depth)
     {
         // Builds ASCII graph
         _console.Write(indent);
@@ -96,14 +96,17 @@ public sealed class TreeScriptHost : ScriptHost
             return;
         }
 
-        for (var i = 0; i < task.Dependencies.Count; i++)
-        {
-            // First() is safe as CakeGraphBuilder has already validated graph is valid
-            var childTask = Tasks
-                .Where(x => x.Name.Equals(task.Dependencies[i].Name, StringComparison.OrdinalIgnoreCase))
-                .First();
+        // Children are the tasks with an edge to this one, so dependees show as well as dependencies.
+        // First() is safe as CakeGraphBuilder has already validated graph is valid
+        List<ICakeTaskInfo> childTasks = [.. graph.Edges
+            .Where(edge => edge.End.Equals(task.Name, StringComparison.OrdinalIgnoreCase))
+            .Select(edge => Tasks.First(x => x.Name.Equals(edge.Start, StringComparison.OrdinalIgnoreCase)))
+            .Distinct()
+            .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)];
 
-            PrintTask(childTask, indent, i == (task.Dependencies.Count - 1), depth + 1);
+        for (var i = 0; i < childTasks.Count; i++)
+        {
+            PrintTask(childTasks[i], graph, indent, i == (childTasks.Count - 1), depth + 1);
         }
     }
 
