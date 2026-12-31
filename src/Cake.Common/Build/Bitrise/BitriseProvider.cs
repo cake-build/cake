@@ -55,7 +55,7 @@ public sealed class BitriseProvider : IBitriseProvider
         {
             var errors = process.GetStandardError().ToArray();
             var errorDetails = (errors.Length > 0)
-                ? $"{System.Environment.NewLine}BitRise provided the following details:{System.Environment.NewLine}{string.Join(System.Environment.NewLine, errors)}"
+                ? $"{System.Environment.NewLine}Bitrise provided the following details:{System.Environment.NewLine}{string.Join(System.Environment.NewLine, errors)}"
                 : string.Empty;
             throw new CakeException($"BitriseProvider SetEnvironmentString failed ({exitCode}).{errorDetails}");
         }
