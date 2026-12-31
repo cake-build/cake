@@ -463,7 +463,7 @@ public sealed class AppVeyorProviderTests
     public sealed class StdErr
     {
         [Fact]
-        public void Appveyor_returns_non_zero_exit_code_without_details()
+        public void Should_Throw_Without_Details_When_Appveyor_returns_non_zero_exit_code()
         {
             // Given
             var fixture = new AppVeyorFixture();
@@ -484,7 +484,7 @@ public sealed class AppVeyorProviderTests
         }
 
         [Fact]
-        public void Appveyor_returns_non_zero_exit_code_with_details()
+        public void Should_Throw_With_Details_When_Appveyor_returns_non_zero_exit_code()
         {
             // Given
             var fixture = new AppVeyorFixture();
@@ -502,6 +502,48 @@ public sealed class AppVeyorProviderTests
 
             // Then
             AssertEx.IsCakeException(result, $"UploadArtifact failed (1234).{System.Environment.NewLine}AppVeyor provided the following details:{System.Environment.NewLine}Error uploading artifact: 413 Request Entity Too Large");
+        }
+
+        [Fact]
+        public void Should_Log_Details_Even_When_Exit_Code_Is_Zero()
+        {
+            // Given
+            var fixture = new AppVeyorFixture();
+            fixture.IsRunningOnAppVeyor();
+
+            var process = Substitute.For<IProcess>();
+            process.GetExitCode().Returns(0);
+            var errors = new[] { "Error One", "Error Two" };
+            process.GetStandardError().Returns(errors);
+            fixture.ProcessRunner.Start(Arg.Any<FilePath>(), Arg.Any<ProcessSettings>())
+                .Returns(callInfo =>
+                {
+                    var settings = callInfo.Arg<ProcessSettings>();
+                    foreach (var error in errors)
+                    {
+                        settings.RedirectedStandardErrorHandler(error);
+                    }
+                    return process;
+                });
+
+            var appVeyor = fixture.CreateAppVeyorService();
+
+            // When
+            appVeyor.UploadArtifact("./whatever.txt", settings => settings.SetArtifactType(AppVeyorUploadArtifactType.Auto));
+
+            // Then
+            Assert.Collection(
+                fixture.CakeLog.Entries,
+                entry =>
+                {
+                    Assert.Equal("Error One", entry.Message);
+                    Assert.Equal(LogLevel.Warning, entry.Level);
+                },
+                entry =>
+                {
+                    Assert.Equal("Error Two", entry.Message);
+                    Assert.Equal(LogLevel.Warning, entry.Level);
+                });
         }
     }
 }

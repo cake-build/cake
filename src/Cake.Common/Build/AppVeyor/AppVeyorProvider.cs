@@ -183,7 +183,19 @@ public sealed class AppVeyorProvider : IAppVeyorProvider
 
     private void StartAppVeyor(ProcessArgumentBuilder arguments, [System.Runtime.CompilerServices.CallerMemberName] string memberName = "")
     {
-        var process = _processRunner.Start("appveyor", new ProcessSettings { Arguments = arguments, RedirectStandardError = true });
+        var process = _processRunner.Start("appveyor", new ProcessSettings
+        {
+            Arguments = arguments,
+            RedirectStandardError = true,
+            RedirectedStandardErrorHandler = (error) =>
+            {
+                if (!string.IsNullOrWhiteSpace(error))
+                {
+                    _log.Warning(error);
+                }
+                return error;
+            }
+        });
         process.WaitForExit();
 
         var exitCode = process.GetExitCode();
