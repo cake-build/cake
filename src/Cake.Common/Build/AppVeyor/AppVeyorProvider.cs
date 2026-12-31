@@ -4,6 +4,7 @@
 
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Cake.Common.Build.AppVeyor.Data;
@@ -182,12 +183,30 @@ public sealed class AppVeyorProvider : IAppVeyorProvider
 
     private void StartAppVeyor(ProcessArgumentBuilder arguments, [System.Runtime.CompilerServices.CallerMemberName] string memberName = "")
     {
-        var process = _processRunner.Start("appveyor", new ProcessSettings { Arguments = arguments });
+        var process = _processRunner.Start("appveyor", new ProcessSettings
+        {
+            Arguments = arguments,
+            RedirectStandardError = true,
+            RedirectedStandardErrorHandler = (error) =>
+            {
+                if (!string.IsNullOrWhiteSpace(error))
+                {
+                    _log.Warning(error);
+                }
+                return error;
+            }
+        });
         process.WaitForExit();
+
         var exitCode = process.GetExitCode();
+
         if (exitCode != 0)
         {
-            throw new CakeException($"{memberName} failed ({exitCode}).");
+            var errors = process.GetStandardError().ToArray();
+            var errorDetails = (errors.Length > 0)
+                ? $"{System.Environment.NewLine}AppVeyor provided the following details:{System.Environment.NewLine}{string.Join(System.Environment.NewLine, errors)}"
+                : string.Empty;
+            throw new CakeException($"{memberName} failed ({exitCode}).{errorDetails}");
         }
     }
 }
