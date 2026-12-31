@@ -51,7 +51,7 @@ public static class BuildSystemAliases
         var bambooProvider = new BambooProvider(context.Environment);
         var continuaCIProvider = new ContinuaCIProvider(context.Environment, new BuildSystemServiceMessageWriter());
         var jenkinsProvider = new JenkinsProvider(context.Environment);
-        var bitriseProvider = new BitriseProvider(context.Environment, context.ProcessRunner);
+        var bitriseProvider = new BitriseProvider(context.Environment, context.ProcessRunner, context.Log);
         var travisCIProvider = new TravisCIProvider(context.Environment, new BuildSystemServiceMessageWriter());
         var bitbucketPipelinesProvider = new BitbucketPipelinesProvider(context.Environment);
         var goCDProvider = new GoCDProvider(context.Environment, context.Log);

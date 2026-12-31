@@ -3,8 +3,10 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
+using System.Linq;
 using Cake.Common.Build.Bitrise.Data;
 using Cake.Core;
+using Cake.Core.Diagnostics;
 using Cake.Core.IO;
 
 namespace Cake.Common.Build.Bitrise;
@@ -16,6 +18,7 @@ public sealed class BitriseProvider : IBitriseProvider
 {
     private readonly ICakeEnvironment _environment;
     private readonly IProcessRunner _processRunner;
+    private readonly ICakeLog _log;
 
     /// <inheritdoc/>
     public bool IsRunningOnBitrise => !string.IsNullOrWhiteSpace(_environment.GetEnvironmentVariable("BITRISE_BUILD_URL"));
@@ -28,10 +31,12 @@ public sealed class BitriseProvider : IBitriseProvider
     /// </summary>
     /// <param name="environment">The environment.</param>
     /// <param name="processRunner">The process runner.</param>
-    public BitriseProvider(ICakeEnvironment environment, IProcessRunner processRunner)
+    /// <param name="log">The log.</param>
+    public BitriseProvider(ICakeEnvironment environment, IProcessRunner processRunner, ICakeLog log)
     {
         _environment = environment ?? throw new ArgumentNullException(nameof(environment));
         _processRunner = processRunner ?? throw new ArgumentNullException(nameof(processRunner));
+        _log = log ?? throw new ArgumentNullException(nameof(log));
         Environment = new BitriseEnvironmentInfo(_environment);
     }
 
@@ -47,14 +52,28 @@ public sealed class BitriseProvider : IBitriseProvider
 
         var process = _processRunner.Start("envman", new ProcessSettings
         {
-            Arguments = arguments
+            Arguments = arguments,
+            RedirectStandardError = true,
+            RedirectedStandardErrorHandler = error =>
+            {
+                if (!string.IsNullOrWhiteSpace(error))
+                {
+                    _log.Warning(error);
+                }
+                return error;
+            },
         });
-
         process.WaitForExit();
+
         var exitCode = process.GetExitCode();
+
         if (exitCode != 0)
         {
-            throw new CakeException($"BitriseProvider SetEnvironmentString failed ({exitCode}).");
+            var errors = process.GetStandardError().ToArray();
+            var errorDetails = (errors.Length > 0)
+                ? $"{System.Environment.NewLine}Bitrise provided the following details:{System.Environment.NewLine}{string.Join(System.Environment.NewLine, errors)}"
+                : string.Empty;
+            throw new CakeException($"BitriseProvider SetEnvironmentString failed ({exitCode}).{errorDetails}");
         }
     }
 }
