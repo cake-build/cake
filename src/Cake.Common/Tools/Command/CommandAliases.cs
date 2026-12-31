@@ -425,6 +425,11 @@ public static class CommandAliases
         {
             ToolName = toolExecutableNames.First(),
             ToolExecutableNames = toolExecutableNames,
+
+            // ExitCode handling logic:
+            // 1. If the exit code is equal to the expected exit code, return true (no exception thrown)
+            // 2. If the exit code is zero and the expected exit code is non-zero, throw a CakeException
+            // 3. Return false to fallback to the logic in Tool.ProcessExitCode which is to throw a CakeException for non-zero exit codes but this can be overridden in a class deriving from Tool<TSetting>
             HandleExitCode = exitCode => exitCode == expectedExitCode
                 || (exitCode == 0
                     ? throw new CakeException(exitCode, $"Process returned exit code 0, expected {expectedExitCode}.")
