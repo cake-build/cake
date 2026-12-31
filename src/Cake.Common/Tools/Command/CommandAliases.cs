@@ -8,6 +8,7 @@ using System.Linq;
 using Cake.Core;
 using Cake.Core.Annotations;
 using Cake.Core.IO;
+using Cake.Core.Tooling;
 
 namespace Cake.Common.Tools.Command;
 
@@ -425,8 +426,7 @@ public static class CommandAliases
         {
             ToolName = toolExecutableNames.First(),
             ToolExecutableNames = toolExecutableNames,
-            HandleExitCode = exitCode => exitCode == expectedExitCode
-        };
+        }.WithExpectedExitCode(expectedExitCode);
 
         return settingsCustomization?.Invoke(settings) ?? settings;
     }
