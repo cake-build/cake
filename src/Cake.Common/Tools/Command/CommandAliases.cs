@@ -426,6 +426,9 @@ public static class CommandAliases
             ToolName = toolExecutableNames.First(),
             ToolExecutableNames = toolExecutableNames,
             HandleExitCode = exitCode => exitCode == expectedExitCode
+                || (exitCode == 0
+                    ? throw new CakeException(exitCode, $"Process returned exit code 0, expected {expectedExitCode}.")
+                    : false)
         };
 
         return settingsCustomization?.Invoke(settings) ?? settings;
