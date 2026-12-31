@@ -49,11 +49,11 @@ public sealed class BitriseProvider : IBitriseProvider
         var process = _processRunner.Start("envman", new ProcessSettings { Arguments = arguments, RedirectStandardError = true });
         process.WaitForExit();
 
-        var errors = process.GetStandardError().ToArray();
         var exitCode = process.GetExitCode();
 
         if (exitCode != 0)
         {
+            var errors = process.GetStandardError().ToArray();
             var errorDetails = (errors.Length > 0)
                 ? $"{System.Environment.NewLine}BitRise provided the following details:{System.Environment.NewLine}{string.Join(System.Environment.NewLine, errors)}"
                 : string.Empty;
