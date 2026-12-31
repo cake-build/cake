@@ -21,6 +21,8 @@ internal sealed class BitriseFixture
     {
         Environment = Substitute.For<ICakeEnvironment>();
         Environment.WorkingDirectory.Returns("/Working");
+
+        ProcessRunner = Substitute.For<IProcessRunner>();
         CakeLog = new FakeLog();
     }
 

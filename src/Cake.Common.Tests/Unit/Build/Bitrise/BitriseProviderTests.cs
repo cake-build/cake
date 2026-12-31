@@ -59,7 +59,6 @@ public sealed class BitriseProviderTests
         {
             // Given
             var fixture = new BitriseFixture();
-            fixture.ProcessRunner = Substitute.For<IProcessRunner>();
             fixture.IsRunningOnBitrise();
             var bitrise = fixture.CreateBitriseService();
 
@@ -75,7 +74,6 @@ public sealed class BitriseProviderTests
         {
             // Given
             var fixture = new BitriseFixture();
-            fixture.ProcessRunner = Substitute.For<IProcessRunner>();
             var bitrise = fixture.CreateBitriseService();
 
             // When
@@ -93,7 +91,6 @@ public sealed class BitriseProviderTests
         {
             // Given
             var fixture = new BitriseFixture();
-            fixture.ProcessRunner = Substitute.For<IProcessRunner>();
             var bitrise = fixture.CreateBitriseService();
 
             // When
@@ -111,7 +108,6 @@ public sealed class BitriseProviderTests
         {
             // Given
             var fixture = new BitriseFixture();
-            fixture.ProcessRunner = Substitute.For<IProcessRunner>();
             var bitrise = fixture.CreateBitriseService();
 
             // When
@@ -131,7 +127,6 @@ public sealed class BitriseProviderTests
         {
             // Given
             var fixture = new BitriseFixture();
-            fixture.ProcessRunner = Substitute.For<IProcessRunner>();
             var process = Substitute.For<IProcess>();
             process.GetExitCode().Returns(1234);
             process.GetStandardError().Returns(Array.Empty<string>());
@@ -153,7 +148,6 @@ public sealed class BitriseProviderTests
         {
             // Given
             var fixture = new BitriseFixture();
-            fixture.ProcessRunner = Substitute.For<IProcessRunner>();
             var process = Substitute.For<IProcess>();
             process.GetExitCode().Returns(1234);
             process.GetStandardError().Returns(new[] { "First error", "Second error" });
