@@ -205,7 +205,7 @@ public sealed class CommandRunnerTests
 
     [Fact]
     // This unit test was used to reproduce the problem reported in GH-4013 and to validate that GH-4080 resolves the issue.
-    public void Exception_Thrown_when_command_exit_code_is_zero_and_expected_value_is_non_zero()
+    public void Should_Throw_Exception_When_Exit_Code_Is_Zero_And_Expected_Value_Is_Non_Zero()
     {
         // Given
         const int actualExitCode = 0;
