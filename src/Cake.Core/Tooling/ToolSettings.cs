@@ -136,5 +136,18 @@ public class ToolSettings
     /// <summary>
     /// Gets or sets a value indicating whether standard error output is included in exceptions.
     /// </summary>
+    /// <remarks>
+    /// Please note that leaving this property as null will result in the default behavior of the process runner being used.
+    /// <list type="bullet">
+    ///     <item><description>In Cake 7.x and earlier versions, this default behavior is to not include standard error output in exceptions.</description></item>
+    ///     <item><description>In Cake 8.x and subsequent versions, this default behavior is to include standard error output in exceptions.</description></item>
+    /// </list>
+    /// 
+    /// Also note that in addition to setting this property, you have a few more options to configure this behavior:
+    /// <list type="bullet">
+    ///     <item><description>You can use a command line parameter when invoking your Cake script, like so: "--settings_skippackageversioncheck=true"</description></item>
+    ///     <item><description>You can use an environment variable, like so: "CAKE_SETTINGS_SKIPPACKAGEVERSIONCHECK=true"</description></item>
+    /// </list>
+    /// </remarks>
     public bool? IncludeStandardErrorInException { get; set; }
 }
