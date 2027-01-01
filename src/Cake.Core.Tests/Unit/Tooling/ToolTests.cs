@@ -199,6 +199,37 @@ public sealed class ToolTests
 
     public sealed class TheIncludeStandardErrorInExceptionProperty
     {
+        public void Should_Default()
+        {
+            // Given
+            var fixture = new DummyToolFixture();
+            fixture.GivenProcessExitsWithCode(11);
+            fixture.ProcessRunner.Process.SetStandardError(new[] { "First error", "Second error" });
+
+            // In Cake 7.x and earlier versions default behavior is to not include standard error output in exceptions.
+            // In Cake 8.x and susequent version, default behavior is to include standard error output in exceptions.
+            var majorVersion = new CakeRuntime().CakeVersion.Major;
+            var includeByDefault = majorVersion >= 8;
+
+            // When
+            var result = Record.Exception(() => fixture.Run());
+
+            // Then
+            if (includeByDefault)
+            {
+                AssertEx.IsCakeException(
+                    result,
+                    $"dummy: Process returned an error (exit code 11).{Environment.NewLine}" +
+                    $"Standard error:{Environment.NewLine}" +
+                    $"First error{Environment.NewLine}" +
+                    "Second error");
+            }
+            else
+            {
+                AssertEx.IsCakeException(result, "dummy: Process returned an error (exit code 11).");
+            }
+        }
+
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
@@ -214,7 +245,6 @@ public sealed class ToolTests
             var result = Record.Exception(() => fixture.Run());
 
             // Then
-            // Then
             if (include)
             {
                 AssertEx.IsCakeException(
@@ -230,64 +260,26 @@ public sealed class ToolTests
             }
         }
 
-        [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Should_Use_Environment_Variable(bool include)
+        [Fact]
+        public void Should_Redact_Sensitive_Data()
         {
             // Given
             var fixture = new DummyToolFixture();
             fixture.GivenProcessExitsWithCode(11);
-            fixture.ProcessRunner.Process.SetStandardError(new[] { "First error", "Second error" });
-            fixture.Environment.SetEnvironmentVariable("CAKE_SETTINGS_INCLUDESTANDARDERRORINEXCEPTION", include.ToString());
+            fixture.ProcessRunner.Process.SetStandardError(new[] { "First error", "Your password is: Passw@rd" });
+            fixture.Settings.IncludeStandardErrorInException = true;
+            fixture.Settings.ArgumentCustomization = builder => builder.AppendSecret("Passw@rd");
 
             // When
             var result = Record.Exception(() => fixture.Run());
 
             // Then
-            if (include)
-            {
-                AssertEx.IsCakeException(
-                    result,
-                    $"dummy: Process returned an error (exit code 11).{Environment.NewLine}" +
-                    $"Standard error:{Environment.NewLine}" +
-                    $"First error{Environment.NewLine}" +
-                    "Second error");
-            }
-            else
-            {
-                AssertEx.IsCakeException(result, "dummy: Process returned an error (exit code 11).");
-            }
-        }
-
-        [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Should_Use_Command_Line_Argument(bool include)
-        {
-            // Given
-            var fixture = new DummyToolFixture();
-            fixture.GivenProcessExitsWithCode(11);
-            fixture.ProcessRunner.Process.SetStandardError(new[] { "First error", "Second error" });
-            fixture.Environment.SetCommandLineArgument("SETTINGS_INCLUDESTANDARDERRORINEXCEPTION", include.ToString());
-
-            // When
-            var result = Record.Exception(() => fixture.Run());
-
-            // Then
-            if (include)
-            {
-                AssertEx.IsCakeException(
-                    result,
-                    $"dummy: Process returned an error (exit code 11).{Environment.NewLine}" +
-                    $"Standard error:{Environment.NewLine}" +
-                    $"First error{Environment.NewLine}" +
-                    "Second error");
-            }
-            else
-            {
-                AssertEx.IsCakeException(result, "dummy: Process returned an error (exit code 11).");
-            }
+            AssertEx.IsCakeException(
+                result,
+                $"dummy: Process returned an error (exit code 11).{Environment.NewLine}" +
+                $"Standard error:{Environment.NewLine}" +
+                $"First error{Environment.NewLine}" +
+                "Your password is: [REDACTED]");
         }
     }
 }
