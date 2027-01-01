@@ -145,8 +145,8 @@ public class ToolSettings
     /// 
     /// Also note that in addition to setting this property, you have a few more options to configure this behavior:
     /// <list type="bullet">
-    ///     <item><description>You can use a command line parameter when invoking your Cake script, like so: "--settings_skippackageversioncheck=true"</description></item>
-    ///     <item><description>You can use an environment variable, like so: "CAKE_SETTINGS_SKIPPACKAGEVERSIONCHECK=true"</description></item>
+    ///     <item><description>You can use a command line parameter when invoking your Cake script, like so: "--settings_includestandarderrorinexception=true"</description></item>
+    ///     <item><description>You can use an environment variable, like so: "CAKE_SETTINGS_INCLUDESTANDARDERRORINEXCEPTION=true"</description></item>
     /// </list>
     /// </remarks>
     public bool? IncludeStandardErrorInException { get; set; }
