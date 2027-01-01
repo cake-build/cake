@@ -27,6 +27,7 @@ public sealed class ProcessRunner : IProcessRunner
     private readonly bool _noMonoCoersion;
     private readonly bool _showCommandLine;
     private readonly bool _persistOutput;
+    private readonly bool _includeStandardErrorInException;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ProcessRunner" /> class.
@@ -47,7 +48,11 @@ public sealed class ProcessRunner : IProcessRunner
         _noMonoCoersion = configuration.GetBoolValue(Constants.Settings.NoMonoCoersion);
         _showCommandLine = configuration.GetBoolValue(Constants.Settings.ShowProcessCommandLine);
         _persistOutput = configuration.GetBoolValue(Constants.Settings.PersistProcessOutput);
+        _includeStandardErrorInException = configuration.GetBoolValue(Constants.Settings.IncludeStandardErrorInException);
     }
+
+    /// <inheritdoc/>
+    public bool IncludeStandardErrorInException => _includeStandardErrorInException;
 
     /// <inheritdoc/>
     public IProcess Start(FilePath filePath, ProcessSettings settings)

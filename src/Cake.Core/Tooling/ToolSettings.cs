@@ -136,5 +136,5 @@ public class ToolSettings
     /// <summary>
     /// Gets or sets a value indicating whether standard error output is included in exceptions.
     /// </summary>
-    public bool IncludeStandardErrorInException { get; set; } = true;
+    public bool? IncludeStandardErrorInException { get; set; }
 }
