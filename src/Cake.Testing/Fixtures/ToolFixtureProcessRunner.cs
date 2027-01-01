@@ -25,6 +25,9 @@ public sealed class ToolFixtureProcessRunner<TFixtureResult> : IProcessRunner
     /// <value>The process.</value>
     public FakeProcess Process { get; set; }
 
+    /// <inheritdoc/>
+    public bool IncludeStandardErrorInException { get; set; }
+
     /// <summary>
     /// Gets the results.
     /// </summary>
