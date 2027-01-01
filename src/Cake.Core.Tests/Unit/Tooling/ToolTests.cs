@@ -196,4 +196,98 @@ public sealed class ToolTests
             Assert.True(wasExecuted);
         }
     }
+
+    public sealed class TheIncludeStandardErrorInExceptionProperty
+    {
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Should_Use_Setting(bool include)
+        {
+            // Given
+            var fixture = new DummyToolFixture();
+            fixture.GivenProcessExitsWithCode(11);
+            fixture.ProcessRunner.Process.SetStandardError(new[] { "First error", "Second error" });
+            fixture.Settings.IncludeStandardErrorInException = include;
+
+            // When
+            var result = Record.Exception(() => fixture.Run());
+
+            // Then
+            // Then
+            if (include)
+            {
+                AssertEx.IsCakeException(
+                    result,
+                    $"dummy: Process returned an error (exit code 11).{Environment.NewLine}" +
+                    $"Standard error:{Environment.NewLine}" +
+                    $"First error{Environment.NewLine}" +
+                    "Second error");
+            }
+            else
+            {
+                AssertEx.IsCakeException(result, "dummy: Process returned an error (exit code 11).");
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Should_Use_Environment_Variable(bool include)
+        {
+            // Given
+            var fixture = new DummyToolFixture();
+            fixture.GivenProcessExitsWithCode(11);
+            fixture.ProcessRunner.Process.SetStandardError(new[] { "First error", "Second error" });
+            fixture.Environment.SetEnvironmentVariable("CAKE_SETTINGS_INCLUDESTANDARDERRORINEXCEPTION", include.ToString());
+
+            // When
+            var result = Record.Exception(() => fixture.Run());
+
+            // Then
+            if (include)
+            {
+                AssertEx.IsCakeException(
+                    result,
+                    $"dummy: Process returned an error (exit code 11).{Environment.NewLine}" +
+                    $"Standard error:{Environment.NewLine}" +
+                    $"First error{Environment.NewLine}" +
+                    "Second error");
+            }
+            else
+            {
+                AssertEx.IsCakeException(result, "dummy: Process returned an error (exit code 11).");
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Should_Use_Command_Line_Argument(bool include)
+        {
+            // Given
+            var fixture = new DummyToolFixture();
+            fixture.GivenProcessExitsWithCode(11);
+            fixture.ProcessRunner.Process.SetStandardError(new[] { "First error", "Second error" });
+            fixture.Environment.SetCommandLineArgument("SETTINGS_INCLUDESTANDARDERRORINEXCEPTION", include.ToString());
+
+            // When
+            var result = Record.Exception(() => fixture.Run());
+
+            // Then
+            if (include)
+            {
+                AssertEx.IsCakeException(
+                    result,
+                    $"dummy: Process returned an error (exit code 11).{Environment.NewLine}" +
+                    $"Standard error:{Environment.NewLine}" +
+                    $"First error{Environment.NewLine}" +
+                    "Second error");
+            }
+            else
+            {
+                AssertEx.IsCakeException(result, "dummy: Process returned an error (exit code 11).");
+            }
+        }
+    }
 }
