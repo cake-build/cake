@@ -316,5 +316,22 @@ public sealed class ToolTests
             var errors = fixture.ProcessRunner.Process.GetStandardError().ToArray();
             Assert.Equal(2, errors.Length);
         }
+
+        [Theory]
+        [InlineData(null, true, true)]    // setting null  -> uses runner (config) value
+        [InlineData(false, true, false)]  // explicit false wins over config
+        [InlineData(null, false, false)]
+        public void Should_Fall_Back_To_Process_Runner(bool? settingValue, bool runnerValue, bool expectedValue)
+        {
+            var fixture = new DummyToolFixture();
+            fixture.GivenProcessExitsWithCode(11);
+            fixture.ProcessRunner.Process.SetStandardError(new[] { "First error" });
+            fixture.ProcessRunner.IncludeStandardErrorInException = runnerValue;
+            fixture.Settings.IncludeStandardErrorInException = settingValue;
+
+            var result = Record.Exception(() => fixture.Run());
+
+            Assert.Equal(expectedValue, result.Message.Contains("First error"));
+        }
     }
 }
