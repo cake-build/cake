@@ -200,6 +200,7 @@ public sealed class ToolTests
 
     public sealed class TheIncludeStandardErrorInExceptionProperty
     {
+        [Fact]
         public void Should_Default()
         {
             // Given
@@ -283,6 +284,7 @@ public sealed class ToolTests
                 "Your password is: [REDACTED]");
         }
 
+        [Fact]
         public void Should_Throw_Basic_Exception_When_StdErr_Is_Empty()
         {
             // Given
