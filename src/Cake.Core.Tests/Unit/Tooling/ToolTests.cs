@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
+using System.Linq;
 using Cake.Core.IO;
 using Cake.Core.Tests.Fixtures;
 using Cake.Testing;
@@ -280,6 +281,38 @@ public sealed class ToolTests
                 $"Standard error:{Environment.NewLine}" +
                 $"First error{Environment.NewLine}" +
                 "Your password is: [REDACTED]");
+        }
+
+        public void Should_Throw_Basic_Exception_When_StdErr_Is_Empty()
+        {
+            // Given
+            var fixture = new DummyToolFixture();
+            fixture.GivenProcessExitsWithCode(11);
+            fixture.ProcessRunner.Process.SetStandardError(Array.Empty<string>()); // Intentionally setting stderr to an empty array to simulate no error output
+            fixture.Settings.IncludeStandardErrorInException = true;
+
+            // When
+            var result = Record.Exception(() => fixture.Run());
+
+            // Then
+            AssertEx.IsCakeException(result, "dummy: Process returned an error (exit code 11).");
+        }
+
+        [Fact]
+        public void Should_StdErr_Still_Available_When_Process_Exits_Successfully()
+        {
+            // Given
+            var fixture = new DummyToolFixture();
+            fixture.GivenProcessExitsWithCode(0);
+            fixture.ProcessRunner.Process.SetStandardError(new[] { "First error", "Second error" });
+            fixture.Settings.IncludeStandardErrorInException = true;
+
+            // When
+            var result = fixture.Run();
+
+            // Then
+            var errors = fixture.ProcessRunner.Process.GetStandardError().ToArray();
+            Assert.Equal(2, errors.Length);
         }
     }
 }
