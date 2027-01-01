@@ -252,4 +252,116 @@ public sealed partial class NuGetSourceRepositoryProviderTests
                 p.PackageSource.Credentials.Password == "p455w0rdz");
         }
     }
+
+    public sealed class TheFilterRepositoriesMethod
+    {
+        private const string PublicFeed = "https://public.example/v3/index.json";
+        private const string PrivateFeed = "https://private.example/v3/index.json";
+
+        [Fact]
+        public void Should_Return_All_Repositories_If_Mapping_Is_Not_Configured()
+        {
+            var provider = CreateProvider("nuget:?package=First.Package", CreateSettings());
+
+            Assert.False(provider.IsPackageSourceMappingEnabled);
+            Assert.Equal([PrivateFeed, PublicFeed], Filter(provider, "First.Package"));
+        }
+
+        [Theory]
+        [InlineData("Contoso.Tools", PrivateFeed)]
+        [InlineData("contoso.tools", PrivateFeed)]
+        [InlineData("Contoso.Public", PublicFeed)]
+        [InlineData("Other.Package", PublicFeed)]
+        public void Should_Use_Most_Specific_Pattern(string packageId, string expected)
+        {
+            var settings = CreateSettings(("public", ["*", "Contoso.Public"]), ("private", ["Contoso.*"]));
+            var provider = CreateProvider("nuget:?package=First.Package", settings);
+
+            Assert.True(provider.IsPackageSourceMappingEnabled);
+            Assert.Equal([expected], Filter(provider, packageId));
+        }
+
+        [Fact]
+        public void Should_Return_All_Sources_Sharing_A_Pattern()
+        {
+            var settings = CreateSettings(("public", ["Contoso.*"]), ("private", ["Contoso.*"]));
+            var provider = CreateProvider("nuget:?package=First.Package", settings);
+
+            Assert.Equal([PrivateFeed, PublicFeed], Filter(provider, "Contoso.Tools"));
+        }
+
+        [Fact]
+        public void Should_Not_Return_Any_Source_If_Package_Is_Not_Mapped()
+        {
+            var settings = CreateSettings(("private", ["Contoso.*"]));
+            var provider = CreateProvider("nuget:?package=First.Package", settings);
+
+            Assert.Empty(provider.GetMappedSources("First.Package"));
+            Assert.Empty(Filter(provider, "First.Package"));
+        }
+
+        [Fact]
+        public void Should_Always_Return_Local_Repositories()
+        {
+            var settings = CreateSettings(("private", ["Contoso.*"]));
+            var provider = CreateProvider("nuget:?package=First.Package", settings);
+
+            var result = provider.FilterRepositories("First.Package", provider.LocalRepositories);
+
+            Assert.NotEmpty(provider.LocalRepositories);
+            Assert.Equal(provider.LocalRepositories, result);
+        }
+
+        [Theory]
+        [InlineData("https://directive.example/v3/index.json")]
+        [InlineData(PublicFeed)]
+        public void Should_Allow_Source_Specified_In_Directive_For_That_Package_Only(string feed)
+        {
+            var settings = CreateSettings(("private", ["*"]));
+            var provider = CreateProvider($"nuget:{feed}?package=First.Package", settings);
+
+            Assert.Equal(new[] { feed, PrivateFeed }.Order(System.StringComparer.Ordinal), Filter(provider, "First.Package"));
+            Assert.Equal([PrivateFeed], Filter(provider, "Some.Dependency"));
+        }
+
+        [Fact]
+        public void Should_Apply_Mapping_To_Sources_Specified_In_Cake_Configuration()
+        {
+            var settings = CreateSettings(("private", ["*"]));
+            var provider = CreateProvider("nuget:?package=First.Package", settings, $"{PublicFeed};{PrivateFeed}");
+
+            Assert.Equal([PrivateFeed], Filter(provider, "First.Package"));
+        }
+
+        private static IEnumerable<string> Filter(NuGetSourceRepositoryProvider provider, string packageId)
+            => provider.FilterRepositories(packageId, provider.Repositories)
+                .Select(repository => repository.PackageSource.Source)
+                .OrderBy(source => source, System.StringComparer.Ordinal);
+
+        private static NuGetSourceRepositoryProvider CreateProvider(string package, ISettings settings, string nugetSource = "")
+        {
+            var configuration = new CakeConfiguration(new Dictionary<string, string>()
+            {
+                [Constants.NuGet.Source] = nugetSource,
+            });
+
+            return new NuGetSourceRepositoryProvider(settings, configuration, new PackageReference(package), "/Work/packages/");
+        }
+
+        private static FakeNuGetSettings CreateSettings(params (string Source, string[] Patterns)[] mappings)
+        {
+            var settings = new FakeNuGetSettings();
+            settings.AddOrUpdate(ConfigurationConstants.PackageSources, new SourceItem("public", PublicFeed));
+            settings.AddOrUpdate(ConfigurationConstants.PackageSources, new SourceItem("private", PrivateFeed));
+
+            foreach (var (source, patterns) in mappings)
+            {
+                settings.AddOrUpdate(
+                    ConfigurationConstants.PackageSourceMapping,
+                    new PackageSourceMappingSourceItem(source, patterns.Select(pattern => new PackagePatternItem(pattern))));
+            }
+
+            return settings;
+        }
+    }
 }
