@@ -20,6 +20,7 @@ internal static class Constants
         public const string NoMonoCoersion = "Settings_NoMonoCoersion";
         public const string ShowProcessCommandLine = "Settings_ShowProcessCommandLine";
         public const string PersistProcessOutput = "Settings_PersistProcessOutput";
+        public const string IncludeStandardErrorInException = "Settings_IncludeStandardErrorInException";
         public const string UnifiedDependencyGraphForMultipleTargets = "Settings_UnifiedDependencyGraphForMultipleTargets";
         public const string Verbosity = "Settings_Verbosity";
     }

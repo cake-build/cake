@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Cake.Core.IO;
 
 namespace Cake.Core.Tooling;
@@ -67,6 +68,8 @@ public abstract class Tool<TSettings> where TSettings : ToolSettings
             throw new ArgumentNullException(nameof(arguments));
         }
 
+        processSettings ??= new ProcessSettings();
+
         var process = RunProcess(settings, arguments, processSettings);
 
         // Wait for the process to exit.
@@ -89,7 +92,14 @@ public abstract class Tool<TSettings> where TSettings : ToolSettings
         var exitCode = process.GetExitCode();
         if (!settings.HandleExitCode?.Invoke(exitCode) ?? true)
         {
-            ProcessExitCode(process.GetExitCode());
+            if (settings.IncludeStandardErrorInException == false)
+            {
+                ProcessExitCode(exitCode);
+            }
+            else
+            {
+                ProcessExitCodeIncludingStandardError(exitCode, process, processSettings.Arguments, settings.IncludeStandardErrorInException);
+            }
         }
     }
 
@@ -286,5 +296,32 @@ public abstract class Tool<TSettings> where TSettings : ToolSettings
         }
 
         return null;
+    }
+
+    private void ProcessExitCodeIncludingStandardError(int exitCode, IProcess process, ProcessArgumentBuilder arguments, bool? includeStandardErrorInException)
+    {
+        try
+        {
+            ProcessExitCode(exitCode);
+        }
+        catch (CakeException ex) when (includeStandardErrorInException ?? _processRunner.IncludeStandardErrorInException)
+        {
+            var lines = (process.GetStandardError() ?? [])
+                .Where(line => !string.IsNullOrWhiteSpace(line))
+                .Select(line => arguments?.FilterUnsafe(line) ?? line)
+                .ToArray();
+
+            if (lines.Length == 0)
+            {
+                throw;
+            }
+
+            var message = string.Concat(
+                ex.Message, Environment.NewLine,
+                "Standard error:", Environment.NewLine,
+                string.Join(Environment.NewLine, lines));
+
+            throw new CakeException(ex.ExitCode, message, ex);
+        }
     }
 }
