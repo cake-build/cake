@@ -89,6 +89,13 @@ public sealed class CakeHost
             config.AddExample(["--verbosity", "quiet"]);
             config.AddExample(["--tree"]);
             config.AddExample(["--tree"]);
+
+            // Tab completion.
+            config.AddCommand<CompletionCommand>("completion")
+                .WithDescription("Generates a shell script for command line tab completion.");
+            config.AddCommand<CompleteCommand>("__complete")
+                .WithDescription("Returns tab completion suggestions for a command line.")
+                .IsHidden();
         });
 
         return app.Run(args);
